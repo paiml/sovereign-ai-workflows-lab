@@ -159,10 +159,15 @@ impl WorkflowSim {
         ctx.set_fill_style_str("#070d19");
         ctx.fill_rect(0.0, 0.0, w, h);
 
-        // Header line
+        let pad_x = (w * 0.03).clamp(20.0, 64.0);
+        let title_px = (h * 0.048).clamp(18.0, 44.0).round();
+        let sub_px = (h * 0.032).clamp(13.0, 28.0).round();
+        let label_px = (h * 0.034).clamp(13.0, 30.0).round();
+
+        // Header line (responsive to full canvas height)
         ctx.set_fill_style_str("#38bdf8");
-        ctx.set_font("bold 16px system-ui, sans-serif");
-        let _ = ctx.fill_text(&report.title, 20.0, 30.0);
+        ctx.set_font(&format!("800 {title_px}px system-ui, sans-serif"));
+        let _ = ctx.fill_text(&report.title, pad_x, h * 0.10);
 
         let badge = format!(
             "{} · {}ms / {}ms ({}) · commit {}",
@@ -181,23 +186,37 @@ impl WorkflowSim {
         } else {
             "#f87171"
         });
-        ctx.set_font("bold 13px ui-monospace, monospace");
-        let _ = ctx.fill_text(&badge, 20.0, 52.0);
+        ctx.set_font(&format!("700 {sub_px}px ui-monospace, monospace"));
+        let _ = ctx.fill_text(&badge, pad_x, h * 0.17);
 
-        // Animated 3D-projected stage bars + packet particles
+        // Responsive stage bars filling full available width & height
         let max_ms = f64::from(report.budget_ms.max(report.total_ms).max(1));
-        let bar_area_w = w - 210.0;
+        let label_w = (w * 0.22).clamp(150.0, 380.0);
+        let bar_x = pad_x + label_w;
+        let bar_area_w = (w - bar_x - pad_x).max(120.0);
+        let stage_count = report.stages.len().max(1) as f64;
+        let top_y = h * 0.25;
+        let usable_h = (h - top_y - h * 0.08).max(120.0);
+        let row_step = usable_h / stage_count;
+        let track_h = (row_step * 0.62).clamp(36.0, 128.0);
+        let fill_h = track_h * 0.86;
+
+        // Vertical budget ceiling reference line
+        let budget_x = bar_x + (f64::from(report.budget_ms) / max_ms).clamp(0.05, 1.0) * bar_area_w;
+        ctx.set_fill_style_str("rgba(251, 191, 36, 0.45)");
+        ctx.fill_rect(budget_x, top_y - 12.0, 3.0, usable_h + 12.0);
+
         for (i, st) in report.stages.iter().enumerate() {
-            let y = 84.0 + (i as f64) * 78.0;
-            let frac = (f64::from(st.latency_ms) / max_ms).clamp(0.04, 1.0);
+            let y = top_y + (i as f64) * row_step;
+            let frac = (f64::from(st.latency_ms) / max_ms).clamp(0.05, 1.0);
             let bar_w = frac * bar_area_w;
             let is_bn = st.name == report.bottleneck_stage;
 
             // Track background
             ctx.set_fill_style_str("#0f172a");
-            ctx.fill_rect(170.0, y, bar_area_w, 42.0);
+            ctx.fill_rect(bar_x, y, bar_area_w, track_h);
 
-            // 3D depth shadow
+            // Animated latency bar
             let pulse = (self.phase + (i as f64) * 1.1).sin() * 3.0;
             ctx.set_fill_style_str(if is_bn && !report.within_budget {
                 "#ef4444"
@@ -206,19 +225,23 @@ impl WorkflowSim {
             } else {
                 "#38bdf8"
             });
-            ctx.fill_rect(170.0, y + pulse * 0.4, bar_w, 36.0);
+            ctx.fill_rect(bar_x, y + pulse * 0.4, bar_w, fill_h);
 
             // Flowing packet dot
-            let dot_x =
-                174.0 + ((self.phase * 0.5 + (i as f64) * 0.33) % 1.0) * (bar_w - 8.0).max(4.0);
-            ctx.set_fill_style_str("#f8fafc");
-            ctx.fill_rect(dot_x, y + 14.0, 8.0, 8.0);
+            let dot_sz = (track_h * 0.22).clamp(8.0, 22.0);
+            let dot_x = bar_x
+                + 8.0
+                + ((self.phase * 0.5 + (i as f64) * 0.33) % 1.0) * (bar_w - dot_sz - 12.0).max(4.0);
+            ctx.set_fill_style_str("#ffffff");
+            ctx.fill_rect(dot_x, y + (fill_h - dot_sz) * 0.5, dot_sz, dot_sz);
 
-            // Stage label + ms
-            ctx.set_fill_style_str("#e2e8f0");
-            ctx.set_font("600 13px ui-monospace, monospace");
-            let _ = ctx.fill_text(&st.name, 20.0, y + 24.0);
-            let _ = ctx.fill_text(&format!("{} ms", st.latency_ms), 178.0, y + 24.0);
+            // Stage label + high-contrast ms value
+            ctx.set_fill_style_str("#f8fafc");
+            ctx.set_font(&format!("700 {label_px}px ui-monospace, monospace"));
+            let text_y = y + fill_h * 0.64;
+            let _ = ctx.fill_text(&st.name, pad_x, text_y);
+            ctx.set_fill_style_str("#0b1020");
+            let _ = ctx.fill_text(&format!("{} ms", st.latency_ms), bar_x + 14.0, text_y);
         }
     }
 }

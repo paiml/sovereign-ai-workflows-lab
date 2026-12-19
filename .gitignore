@@ -3,3 +3,5 @@
 *.profraw
 *.profdata
 .DS_Store
+
+site/pkg/
