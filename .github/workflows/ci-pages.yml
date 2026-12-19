@@ -1,0 +1,76 @@
+name: CI & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: rustfmt,clippy
+      - name: Format & Clippy
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run workflow-core tests & 100% coverage gate
+        run: |
+          cargo test -p workflow-core --locked
+          cargo install --locked cargo-llvm-cov
+          cargo llvm-cov -p workflow-core --lib --fail-under-lines 100 --locked
+      - name: Install wasm-bindgen-cli
+        run: |
+          WB_VER=$(awk '/^name = "wasm-bindgen"$/{f=1;next} f && /^version =/{gsub(/"/,"",$3); print $3; exit}' Cargo.lock)
+          cargo install --locked wasm-bindgen-cli --version "$WB_VER"
+      - name: Build WASM bundle (remap host paths)
+        env:
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/src --remap-path-prefix=/home=/src"
+          WORKFLOW_GIT_SHA: "${{ github.sha }}"
+        run: |
+          cargo build -p workflow-sim-wasm --target wasm32-unknown-unknown --release --locked
+          wasm-bindgen --target web --out-dir site/pkg target/wasm32-unknown-unknown/release/workflow_sim_wasm.wasm
+      - name: Run self-testing hygiene & SEO gates on assembled site
+        run: |
+          bash -n scripts/verify-hygiene.sh scripts/verify-seo.sh
+          bash scripts/verify-hygiene.sh site
+          bash scripts/verify-seo.sh site
+      - name: Setup Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@983d7736d9b0ae703b81fd98089f00f3c7e5d52b # v5.0.0
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac09531c6c6 # v4.0.5

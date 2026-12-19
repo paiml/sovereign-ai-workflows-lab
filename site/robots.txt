@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://paiml.github.io/sovereign-ai-workflows-lab/sitemap.xml

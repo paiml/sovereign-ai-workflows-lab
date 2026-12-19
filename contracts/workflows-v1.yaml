@@ -1,0 +1,53 @@
+metadata:
+  version: "1.0.0"
+  spec_id: "SOVEREIGN-WORKFLOWS-V1"
+  kind: "schema"
+  description: "Deterministic latency, throughput, and context-budget contracts for the three AI engineering workflow simulations (Aprender CLI inference, Databricks Delta Lakehouse DAG, and Google Antigravity CLI multi-agent orchestration)."
+  references:
+    - "https://paiml.com"
+    - "https://github.com/paiml/sovereign-ai-workflows-lab"
+
+equations:
+  deterministic_workflow_budget:
+    formula: "total_ms == sum(stage.latency_ms for stage in stages) AND within_budget == (total_ms <= budget_ms) AND bottleneck_stage == argmax(stages, latency_ms)"
+    domain: "All three workflow simulation tracks (Aprender CLI, Databricks Delta DAG, Antigravity CLI)"
+    invariants:
+      - "Every workflow track has >= 3 deterministic stages with strictly positive latency_ms > 0"
+      - "Every simulation starts in an over-budget state (within_budget == false) so learners must tune parameters to pass"
+      - "Tuned valid parameters deterministically achieve within_budget == true across CLI and WASM"
+      - "workflow-core maintains 100% line coverage via cargo llvm-cov"
+
+proof_obligations:
+  - type: invariant
+    property: "Total pipeline latency equals the exact sum of individual stage latencies"
+    formal: "forall report: report.total_ms == sum(report.stages.latency_ms)"
+  - type: invariant
+    property: "Default scenario starts over budget to guarantee non-trivial interactive diagnosis"
+    formal: "forall track in [AprenderCli, DatabricksDelta, AntigravityCli]: evaluate(default_params(track)).within_budget == false"
+  - type: invariant
+    property: "Tuned scenario deterministically satisfies latency and headroom budgets"
+    formal: "forall track in [AprenderCli, DatabricksDelta, AntigravityCli]: evaluate(tuned_params(track)).within_budget == true"
+
+falsification_tests:
+  - id: FALSIFY-SWF-001
+    rule: "100% line coverage on workflow-core"
+    prediction: "cargo llvm-cov -p workflow-core --fail-under-lines 100 exits 0"
+    if_fails: "Untested branch or dead code introduced in workflow-core"
+  - id: FALSIFY-SWF-002
+    rule: "PV contract schema validation"
+    prediction: "pv validate contracts/workflows-v1.yaml exits 0 with 0 errors"
+    if_fails: "Contract YAML schema invalid"
+  - id: FALSIFY-SWF-003
+    rule: "SEO & generic hygiene self-testing gates"
+    prediction: "bash scripts/verify-hygiene.sh --self-test && bash scripts/verify-seo.sh --self-test exit 0"
+    if_fails: "SEO metadata or hygiene verifier regressed"
+
+qa_gate:
+  id: QA-SOVEREIGN-WORKFLOWS-V1
+  name: "Sovereign AI Workflows Lab Quality Gate"
+  checks:
+    - "pv validate contracts/workflows-v1.yaml"
+    - "cargo llvm-cov -p workflow-core --fail-under-lines 100"
+    - "pmat quality-gate --file crates/workflow-core/src/lib.rs"
+    - "bash scripts/verify-hygiene.sh site"
+    - "bash scripts/verify-seo.sh site"

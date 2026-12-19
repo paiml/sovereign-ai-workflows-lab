@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sovereign AI Workflows Lab — Rust, WASM &amp; WebGPU</title>
+<meta name="description" content="Interactive Pure-Rust/WASM WebGPU and WebGL2 simulations for Aprender CLI inference, Databricks Delta lakehouse DAGs, and Google Antigravity CLI multi-agent workflows." />
+<link rel="canonical" href="https://paiml.github.io/sovereign-ai-workflows-lab/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Sovereign AI Workflows Lab — Rust, WASM &amp; WebGPU" />
+<meta property="og:description" content="Interactive Pure-Rust/WASM WebGPU and WebGL2 simulations for Aprender CLI, Databricks Delta, and Google Antigravity CLI." />
+<meta property="og:url" content="https://paiml.github.io/sovereign-ai-workflows-lab/" />
+<meta property="og:image" content="https://paiml.github.io/sovereign-ai-workflows-lab/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Sovereign AI Workflows Lab — Rust, WASM &amp; WebGPU" />
+<meta name="twitter:description" content="Pure-Rust/WASM WebGPU and WebGL2 workflow simulations by Pragmatic AI Labs (PAIML)." />
+<meta name="twitter:image" content="https://paiml.github.io/sovereign-ai-workflows-lab/og-image.png" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://paiml.com/#organization",
+      "name": "Pragmatic AI Labs (PAIML)",
+      "url": "https://paiml.com",
+      "sameAs": ["https://github.com/paiml"]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Sovereign AI Workflows Lab",
+      "codeRepository": "https://github.com/paiml/sovereign-ai-workflows-lab",
+      "programmingLanguage": ["Rust", "WebAssembly", "WGSL"],
+      "license": "https://opensource.org/licenses/MIT",
+      "version": "1.0.0",
+      "publisher": { "@id": "https://paiml.com/#organization" }
+    },
+    {
+      "@type": "LearningResource",
+      "name": "Sovereign AI Workflows Interactive Lab",
+      "learningResourceType": "Interactive simulation",
+      "teaches": ["Aprender CLI Inference Roofline", "Databricks Delta Lakehouse DAG", "Google Antigravity CLI Multi-Agent Context Budget"],
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "url": "https://paiml.github.io/sovereign-ai-workflows-lab/",
+      "publisher": { "@id": "https://paiml.com/#organization" }
+    }
+  ]
+}
+</script>
+<style>
+  :root { --bg:#070d19; --panel:#0f172a; --border:#334155; --fg:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui,-apple-system,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:20px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:20px; }
+  .brand { display:inline-flex; align-items:center; gap:10px; color:var(--fg); text-decoration:none; font-weight:800; font-size:17px; }
+  nav { display:flex; gap:14px; flex-wrap:wrap; }
+  nav a { color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; }
+  nav a:hover { text-decoration:underline; }
+  h1 { margin:0 0 8px 0; font-size:28px; line-height:1.2; }
+  .lead { margin:0 0 18px 0; color:var(--muted); max-width:74ch; }
+  .sim-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab, .btn { min-height:42px; padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:#1e293b; color:var(--fg); font-weight:700; cursor:pointer; }
+  .tab.active { background:#0369a1; border-color:var(--accent); }
+  .canvas-frame { width:100%; aspect-ratio:880 / 360; background:#070d19; border:1px solid var(--accent); border-radius:10px; overflow:hidden; }
+  canvas { width:100%; height:100%; display:block; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:12px 0; }
+  .metrics { width:100%; border-collapse:collapse; margin-top:10px; font-family:ui-monospace,monospace; font-size:13px; }
+  .metrics th, .metrics td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; font-family:ui-monospace,monospace; }
+  .pill-ok { background:rgba(34,197,94,.2); color:#4ade80; }
+  .pill-bad { background:rgba(239,68,68,.2); color:#f87171; }
+  footer { margin-top:28px; padding-top:14px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+  footer a { color:var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="https://paiml.com" aria-label="PAIML — Pragmatic AI Labs">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+        <rect width="36" height="36" rx="8" fill="#0369a1"/>
+        <path d="M9 25V11h7.5c3.2 0 5.5 2 5.5 5s-2.3 5-5.5 5H13v4H9zm4-7.5h3.2c1.2 0 2-.6 2-1.5s-.8-1.5-2-1.5H13v3z" fill="#f8fafc"/>
+        <circle cx="26.5" cy="23.5" r="3" fill="#4ade80"/>
+      </svg>
+      <span>PAIML · Sovereign AI Workflows Lab</span>
+    </a>
+    <nav aria-label="Primary links">
+      <a href="https://paiml.com">PAIML.com</a>
+      <a href="https://github.com/paiml">GitHub Org</a>
+      <a href="https://github.com/paiml/sovereign-ai-workflows-lab">Source Repo (v1.0.0)</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Sovereign AI Workflows Lab</h1>
+    <p class="lead">
+      Explore deterministic performance budgets across <strong>Aprender CLI</strong> inference rooflines,
+      <strong>Databricks Delta</strong> lakehouse shuffles, and <strong>Google Antigravity CLI</strong>
+      multi-agent context orchestration — powered by Pure-Rust/WASM with WebGPU, WebGL2, and Canvas2D.
+    </p>
+
+    <section class="sim-card" aria-label="Interactive Workflow Simulation">
+      <div class="tabs" role="tablist" aria-label="Workflow tracks">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-track="aprender-cli">1. Aprender CLI</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-track="databricks-delta">2. Databricks Delta</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-track="antigravity-cli">3. Antigravity CLI</button>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="workflow-canvas" width="880" height="360" role="img" aria-label="Interactive AI Workflow Latency and Bottleneck Visualizer"></canvas>
+      </div>
+
+      <div class="controls">
+        <label for="scale-range"><strong>Scale Knob:</strong> <span id="scale-val">16</span></label>
+        <input id="scale-range" type="range" min="1" max="128" value="16" />
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+          <input id="opt-toggle" type="checkbox" />
+          <strong>Enable Optimization (KV-Cache / Broadcast Join / Pruned Context)</strong>
+        </label>
+        <span id="budget-pill" class="pill pill-bad" aria-live="polite">OVER BUDGET</span>
+      </div>
+
+      <table class="metrics" aria-live="polite">
+        <thead>
+          <tr><th>Stage</th><th>Latency (ms)</th><th>Role</th></tr>
+        </thead>
+        <tbody id="metrics-body">
+          <tr><td>Tokenize</td><td>24</td><td>Baseline</td></tr>
+          <tr><td>PrefillMatmul</td><td>156</td><td>Bottleneck</td></tr>
+          <tr><td>DecodeAttention</td><td>135</td><td>Baseline</td></tr>
+        </tbody>
+      </table>
+
+      <noscript>
+        <p>JavaScript/WebAssembly is disabled. Run the Rust CLI directly: <code>cargo run -p workflow-core -- aprender-cli 4 true</code>.</p>
+      </noscript>
+    </section>
+  </main>
+
+  <footer>
+    <span>© Pragmatic AI Labs (PAIML) · Version <span id="site-version">1.0.0</span> · MIT License</span>
+    <span>
+      <a href="https://paiml.com">paiml.com</a> ·
+      <a href="https://github.com/paiml/sovereign-ai-workflows-lab">GitHub</a>
+    </span>
+  </footer>
+</div>
+
+<script type="module">
+import init, { WorkflowSim } from "./pkg/workflow_sim_wasm.js";
+
+function renderTable(snap) {
+  const r = snap.report;
+  const pill = document.getElementById("budget-pill");
+  pill.textContent = r.within_budget
+    ? `PASS (${r.total_ms}ms <= ${r.budget_ms}ms · ${snap.renderer_tier})`
+    : `OVER BUDGET (${r.total_ms}ms > ${r.budget_ms}ms · ${snap.renderer_tier})`;
+  pill.className = r.within_budget ? "pill pill-ok" : "pill pill-bad";
+
+  const tbody = document.getElementById("metrics-body");
+  tbody.textContent = "";
+  for (const st of r.stages) {
+    const tr = document.createElement("tr");
+    const td1 = document.createElement("td"); td1.textContent = st.name;
+    const td2 = document.createElement("td"); td2.textContent = String(st.latency_ms);
+    const td3 = document.createElement("td"); td3.textContent = st.name === r.bottleneck_stage ? "Bottleneck" : "Stage";
+    tr.append(td1, td2, td3);
+    tbody.appendChild(tr);
+  }
+}
+
+async function boot() {
+  const resp = await fetch("./pkg/workflow_sim_wasm_bg.wasm");
+  if ((resp.headers.get("content-type") || "").includes("application/wasm")) {
+    await init({ module_or_path: resp });
+  } else {
+    const buf = await resp.arrayBuffer();
+    await init({ module_or_path: buf });
+  }
+  const sim = new WorkflowSim("workflow-canvas");
+  renderTable(JSON.parse(sim.snapshot_json()));
+
+  const scaleEl = document.getElementById("scale-range");
+  const scaleVal = document.getElementById("scale-val");
+  const optEl = document.getElementById("opt-toggle");
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      const snap = JSON.parse(sim.set_track(btn.getAttribute("data-track")));
+      const state = JSON.parse(sim.state_json());
+      scaleEl.value = String(state.scale);
+      scaleVal.textContent = String(state.scale);
+      optEl.checked = Boolean(state.optimize);
+      renderTable(snap);
+    });
+  });
+
+  scaleEl.addEventListener("input", () => {
+    scaleVal.textContent = scaleEl.value;
+    renderTable(JSON.parse(sim.set_scale(parseInt(scaleEl.value, 10))));
+  });
+  optEl.addEventListener("change", () => {
+    renderTable(JSON.parse(sim.set_optimize(optEl.checked)));
+  });
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let last = performance.now();
+    const loop = (now) => {
+      sim.tick((now - last) / 1000);
+      last = now;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+}
+
+if ("requestIdleCallback" in window) {
+  requestIdleCallback(() => { boot().catch(console.error); });
+} else {
+  window.addEventListener("DOMContentLoaded", () => { boot().catch(console.error); });
+}
+</script>
+</body>
+</html>
