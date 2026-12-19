@@ -35,7 +35,7 @@ jobs:
         run: |
           cargo test -p workflow-core --locked
           cargo install --locked cargo-llvm-cov
-          cargo llvm-cov -p workflow-core --lib --fail-under-lines 100 --locked
+          cargo llvm-cov -p workflow-core --lib --show-missing-lines --fail-under-lines 100 --locked
       - name: Install wasm-bindgen-cli
         run: |
           WB_VER=$(awk '/^name = "wasm-bindgen"$/{f=1;next} f && /^version =/{gsub(/"/,"",$3); print $3; exit}' Cargo.lock)

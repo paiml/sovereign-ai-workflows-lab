@@ -320,6 +320,12 @@ mod tests {
         assert!(off.contains("\"within_budget\": false"));
         let agy = run_cli_args(&["agy".into(), "4".into(), "1".into()]).unwrap();
         assert!(agy.contains("\"within_budget\": true"));
+        let parsed_rep: WorkflowReport = serde_json::from_str(&agy).unwrap();
+        assert_eq!(parsed_rep.track, WorkflowTrack::AntigravityCli);
+        let p = WorkflowParams::tuned_within_budget(WorkflowTrack::AprenderCli);
+        let p_rt: WorkflowParams =
+            serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(p, p_rt);
         assert!(run_cli_args(&["unknown".into()]).is_err());
         assert!(run_cli_args(&["apr".into(), "bad".into()]).is_err());
         assert!(run_cli_args(&["apr".into(), "4".into(), "maybe".into()]).is_err());
