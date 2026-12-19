@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-and-build:
+  gate:
+    name: gate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,7 +63,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify-and-build
+    needs: gate
     runs-on: ubuntu-latest
     permissions:
       pages: write
