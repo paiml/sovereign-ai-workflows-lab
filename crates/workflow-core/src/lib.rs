@@ -314,6 +314,8 @@ mod tests {
         assert!(run_cli_args(&["--version".into()])
             .unwrap()
             .contains(SPEC_VERSION));
+        let def_cli = run_cli_args(&["apr".into()]).unwrap();
+        assert!(def_cli.contains("\"within_budget\": false"));
         let ok = run_cli_args(&["apr".into(), "4".into(), "true".into()]).unwrap();
         assert!(ok.contains("\"within_budget\": true"));
         let off = run_cli_args(&["databricks".into(), "96".into(), "off".into()]).unwrap();
