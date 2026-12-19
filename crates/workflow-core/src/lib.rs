@@ -228,7 +228,8 @@ pub fn evaluate_workflow(params: &WorkflowParams) -> WorkflowReport {
     let bottleneck_stage = stages
         .iter()
         .max_by_key(|s| s.latency_ms)
-        .map_or_else(String::new, |s| s.name.clone());
+        .map(|s| s.name.clone())
+        .unwrap_or_default();
     let within_budget = total_ms <= budget_ms;
     let throughput_ops_s = 10_000 / total_ms.max(1);
 
@@ -275,7 +276,7 @@ pub fn run_cli_args(args: &[String]) -> Result<String, String> {
         };
     }
     let report = evaluate_workflow(&params);
-    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
+    Ok(serde_json::to_string_pretty(&report).unwrap_or_default())
 }
 
 #[cfg(test)]
