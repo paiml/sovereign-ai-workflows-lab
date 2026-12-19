@@ -292,13 +292,13 @@ mod tests {
         ] {
             assert_eq!(WorkflowTrack::from_slug(track.slug()), Some(track));
             let def = evaluate_workflow(&WorkflowParams::default_over_budget(track));
-            assert!(!def.within_budget, "{track:?} default must be over budget");
+            assert!(!def.within_budget);
             let sum_def: u32 = def.stages.iter().map(|s| s.latency_ms).sum();
             assert_eq!(def.total_ms, sum_def);
             assert!(!def.bottleneck_stage.is_empty());
 
             let tuned = evaluate_workflow(&WorkflowParams::tuned_within_budget(track));
-            assert!(tuned.within_budget, "{track:?} tuned must be within budget");
+            assert!(tuned.within_budget);
             let sum_tuned: u32 = tuned.stages.iter().map(|s| s.latency_ms).sum();
             assert_eq!(tuned.total_ms, sum_tuned);
             assert!(tuned.throughput_ops_s > def.throughput_ops_s);
