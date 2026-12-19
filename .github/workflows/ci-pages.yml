@@ -13,14 +13,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-and-build:
+  gate:
+    name: gate
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
       id-token: write
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
@@ -34,7 +35,7 @@ jobs:
         run: |
           cargo test -p workflow-core --locked
           cargo install --locked cargo-llvm-cov
-          cargo llvm-cov -p workflow-core --lib --fail-under-lines 100 --locked
+          cargo llvm-cov -p workflow-core --lib --show-missing-lines --fail-under-lines 100 --locked
       - name: Install wasm-bindgen-cli
         run: |
           WB_VER=$(awk '/^name = "wasm-bindgen"$/{f=1;next} f && /^version =/{gsub(/"/,"",$3); print $3; exit}' Cargo.lock)
@@ -53,7 +54,7 @@ jobs:
           bash scripts/verify-seo.sh site
       - name: Setup Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/configure-pages@983d7736d9b0ae703b81fd98089f00f3c7e5d52b # v5.0.0
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
@@ -62,7 +63,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify-and-build
+    needs: gate
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -73,4 +74,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac09531c6c6 # v4.0.5
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

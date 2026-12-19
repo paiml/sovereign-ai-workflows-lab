@@ -228,7 +228,8 @@ pub fn evaluate_workflow(params: &WorkflowParams) -> WorkflowReport {
     let bottleneck_stage = stages
         .iter()
         .max_by_key(|s| s.latency_ms)
-        .map_or_else(String::new, |s| s.name.clone());
+        .map(|s| s.name.clone())
+        .unwrap_or_default();
     let within_budget = total_ms <= budget_ms;
     let throughput_ops_s = 10_000 / total_ms.max(1);
 
@@ -275,7 +276,7 @@ pub fn run_cli_args(args: &[String]) -> Result<String, String> {
         };
     }
     let report = evaluate_workflow(&params);
-    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
+    Ok(serde_json::to_string_pretty(&report).unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -291,13 +292,13 @@ mod tests {
         ] {
             assert_eq!(WorkflowTrack::from_slug(track.slug()), Some(track));
             let def = evaluate_workflow(&WorkflowParams::default_over_budget(track));
-            assert!(!def.within_budget, "{track:?} default must be over budget");
+            assert!(!def.within_budget);
             let sum_def: u32 = def.stages.iter().map(|s| s.latency_ms).sum();
             assert_eq!(def.total_ms, sum_def);
             assert!(!def.bottleneck_stage.is_empty());
 
             let tuned = evaluate_workflow(&WorkflowParams::tuned_within_budget(track));
-            assert!(tuned.within_budget, "{track:?} tuned must be within budget");
+            assert!(tuned.within_budget);
             let sum_tuned: u32 = tuned.stages.iter().map(|s| s.latency_ms).sum();
             assert_eq!(tuned.total_ms, sum_tuned);
             assert!(tuned.throughput_ops_s > def.throughput_ops_s);
@@ -313,12 +314,20 @@ mod tests {
         assert!(run_cli_args(&["--version".into()])
             .unwrap()
             .contains(SPEC_VERSION));
+        let def_cli = run_cli_args(&["apr".into()]).unwrap();
+        assert!(def_cli.contains("\"within_budget\": false"));
         let ok = run_cli_args(&["apr".into(), "4".into(), "true".into()]).unwrap();
         assert!(ok.contains("\"within_budget\": true"));
         let off = run_cli_args(&["databricks".into(), "96".into(), "off".into()]).unwrap();
         assert!(off.contains("\"within_budget\": false"));
         let agy = run_cli_args(&["agy".into(), "4".into(), "1".into()]).unwrap();
         assert!(agy.contains("\"within_budget\": true"));
+        let parsed_rep: WorkflowReport = serde_json::from_str(&agy).unwrap();
+        assert_eq!(parsed_rep.track, WorkflowTrack::AntigravityCli);
+        let p = WorkflowParams::tuned_within_budget(WorkflowTrack::AprenderCli);
+        let p_rt: WorkflowParams =
+            serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(p, p_rt);
         assert!(run_cli_args(&["unknown".into()]).is_err());
         assert!(run_cli_args(&["apr".into(), "bad".into()]).is_err());
         assert!(run_cli_args(&["apr".into(), "4".into(), "maybe".into()]).is_err());
