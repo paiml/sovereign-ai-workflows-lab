@@ -246,7 +246,7 @@ impl WorkflowSim {
             let text_y = y + fill_h * 0.64;
             let _ = ctx.fill_text(&st.name, pad_x, text_y);
             let val_txt = format!("{} ms", st.latency_ms);
-            let pill_w = (val_txt.len() as f64) * (label_px as f64) * 0.64 + 18.0;
+            let pill_w = (val_txt.len() as f64) * label_px * 0.64 + 18.0;
             let pill_x = bar_x + bar_area_w - pill_w - 6.0;
             let pill_y = y + 4.0;
             let pill_h = (fill_h - 8.0).max(16.0);
