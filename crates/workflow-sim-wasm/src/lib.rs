@@ -65,7 +65,8 @@ impl WorkflowSim {
             .dyn_into()
             .map_err(|_| JsValue::from_str("element is not a canvas"))?;
 
-        // Detect GPU tier on an offscreen probe canvas so 2D HUD + vector bars stay crisp
+        // Truthfully report the active drawing backend (Canvas2D) while keeping GPU capability
+        // probe separate in `data-gpu-probe` (fixes A31: never claim WebGPU on a 2D canvas).
         let probe_tier = if let Ok(probe_el) = doc.create_element("canvas") {
             probe_el
                 .dyn_into::<HtmlCanvasElement>()
@@ -73,16 +74,18 @@ impl WorkflowSim {
         } else {
             "Canvas2D"
         };
+        let active_renderer = "Canvas2D";
 
         let _ = canvas.set_attribute("data-build-commit", BUILD_COMMIT);
-        let _ = canvas.set_attribute("data-renderer-tier", probe_tier);
+        let _ = canvas.set_attribute("data-renderer-tier", active_renderer);
+        let _ = canvas.set_attribute("data-gpu-probe", probe_tier);
         if let Some(root) = doc.document_element() {
             let _ = root.set_attribute("data-build-commit", BUILD_COMMIT);
         }
 
         let sim = Self {
             canvas,
-            renderer_tier: probe_tier.to_string(),
+            renderer_tier: active_renderer.to_string(),
             params: WorkflowParams::default_over_budget(WorkflowTrack::AprenderCli),
             phase: 0.0,
         };
@@ -227,21 +230,32 @@ impl WorkflowSim {
             });
             ctx.fill_rect(bar_x, y + pulse * 0.4, bar_w, fill_h);
 
-            // Flowing packet dot
-            let dot_sz = (track_h * 0.22).clamp(8.0, 22.0);
-            let dot_x = bar_x
-                + 8.0
-                + ((self.phase * 0.5 + (i as f64) * 0.33) % 1.0) * (bar_w - dot_sz - 12.0).max(4.0);
-            ctx.set_fill_style_str("#ffffff");
-            ctx.fill_rect(dot_x, y + (fill_h - dot_sz) * 0.5, dot_sz, dot_sz);
+            // Flowing packet dot (confined to bar interior, leaving right label clear)
+            let dot_sz = (track_h * 0.22).clamp(8.0, 20.0);
+            let travel_w = (bar_w - dot_sz - 16.0).max(0.0);
+            if travel_w > 4.0 {
+                let dot_x = bar_x + 8.0 + ((self.phase * 0.5 + (i as f64) * 0.33) % 1.0) * travel_w;
+                ctx.set_fill_style_str("#ffffff");
+                ctx.fill_rect(dot_x, y + (fill_h - dot_sz) * 0.5, dot_sz, dot_sz);
+            }
 
-            // Stage label + high-contrast ms value
+            // Stage label + high-contrast ms value drawn LAST in a dedicated right-aligned pill
+            // so the animated marker never overlaps the latency value (fixes A31).
             ctx.set_fill_style_str("#f8fafc");
             ctx.set_font(&format!("700 {label_px}px ui-monospace, monospace"));
             let text_y = y + fill_h * 0.64;
             let _ = ctx.fill_text(&st.name, pad_x, text_y);
-            ctx.set_fill_style_str("#0b1020");
-            let _ = ctx.fill_text(&format!("{} ms", st.latency_ms), bar_x + 14.0, text_y);
+            let val_txt = format!("{} ms", st.latency_ms);
+            let pill_w = (val_txt.len() as f64) * label_px * 0.64 + 18.0;
+            let pill_x = bar_x + bar_area_w - pill_w - 6.0;
+            let pill_y = y + 4.0;
+            let pill_h = (fill_h - 8.0).max(16.0);
+            ctx.set_fill_style_str("rgba(15, 23, 42, 0.90)");
+            ctx.fill_rect(pill_x, pill_y, pill_w, pill_h);
+            ctx.set_fill_style_str("#f8fafc");
+            ctx.set_text_align("right");
+            let _ = ctx.fill_text(&val_txt, bar_x + bar_area_w - 14.0, text_y);
+            ctx.set_text_align("left");
         }
     }
 }
