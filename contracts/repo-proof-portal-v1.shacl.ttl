@@ -1,0 +1,21 @@
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prp: <https://paiml.com/ns/repo-proof#> .
+
+prp:RepoProofManifestShape a sh:NodeShape ;
+  sh:targetClass prp:RepoProofManifest ;
+  sh:property [ sh:path prp:schema ; sh:hasValue "paiml-repo-proof-v1" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:paimlUrl ; sh:hasValue "https://paiml.com" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:pagesUrl ; sh:pattern "^https://paiml\\.github\\.io/" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:catalogueUrl ; sh:pattern "^https://github\\.com/paiml/catalogue/" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:simulation ; sh:node prp:LinkedAssetShape ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:demo ; sh:node prp:LinkedAssetShape ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:pvContracts ; sh:hasValue "PASS" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:bashrsLint ; sh:hasValue "PASS" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:hygiene ; sh:hasValue "PASS" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:seo ; sh:hasValue "PASS" ; sh:minCount 1 ] .
+
+prp:LinkedAssetShape a sh:NodeShape ;
+  sh:property [ sh:path prp:id ; sh:datatype xsd:string ; sh:minLength 3 ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:title ; sh:datatype xsd:string ; sh:minLength 5 ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:url ; sh:pattern "^https://" ; sh:minCount 1 ] .
