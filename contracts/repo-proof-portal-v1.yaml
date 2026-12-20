@@ -1,5 +1,6 @@
 metadata:
   version: "1.0.0"
+  kind: "registry"
   created: "2026-12-20"
   author: "Pragmatic AI Labs (PAIML)"
   description: "Provable contract for PAIML Demo Repository GitHub Pages Proof Portal and every linked demo/simulation asset"
@@ -56,3 +57,13 @@ falsification_tests:
     prediction: "bashrs lint reports 0 error(s), 0 warning(s)"
     test: "bashrs lint scripts/generate-proof-manifest.sh"
     if_fails: "Shell script violates strict bashrs hygiene"
+
+qa_gate:
+  id: F-REPO-PROOF-001
+  name: "PAIML Repo Proof Portal & Linked Asset Contract"
+  description: "Verifies GitHub Pages Proof Portal, repo-proof-manifest.json, linked demo/simulation assets, pv contracts, and bashrs lint"
+  checks:
+    - "pv validate contracts/workflows-v1.yaml && pv validate contracts/repo-proof-portal-v1.yaml"
+    - "bashrs lint scripts/generate-proof-manifest.sh"
+    - "./scripts/verify-hygiene.sh && ./scripts/verify-seo.sh"
+  pass_criteria: "0 pv errors, 0 bashrs errors/warnings, 0 missing linked assets"
