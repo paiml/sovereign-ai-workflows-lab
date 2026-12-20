@@ -1,0 +1,58 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-12-20"
+  author: "Pragmatic AI Labs (PAIML)"
+  description: "Provable contract for PAIML Demo Repository GitHub Pages Proof Portal and every linked demo/simulation asset"
+  references:
+    - "https://paiml.com"
+    - "https://paiml.github.io/sovereign-ai-workflows-lab/"
+
+equations:
+  portal_self_description:
+    formula: "has_paiml_logo(index_html) && has_paiml_link(index_html) && valid_json(repo_proof_manifest)"
+    domain: "site/index.html and site/repo-proof-manifest.json"
+    codomain: "bool"
+    invariants:
+      - "GitHub Pages index.html includes PAIML SVG logo and https://paiml.com link"
+      - "site/repo-proof-manifest.json conforms to schema paiml-repo-proof-v1"
+  linked_asset_parity:
+    formula: "forall a in (manifest.simulations U manifest.demos): exists_on_disk(a.path) && linked_in_page(a, index_html)"
+    domain: "All simulations and demos declared in site/repo-proof-manifest.json"
+    codomain: "bool"
+    invariants:
+      - "Every linked simulation (index.html, fanout3d.html) and demo (m01-02, m01-03, m02-01, m02-03, workflows-v1.yaml) exists on disk"
+      - "No course outline.yaml exists inside the demo repository (outlines live exclusively in paiml/catalogue)"
+  quality_gate_proof:
+    formula: "pv_validate == PASS && bashrs_lint_errors == 0 && hygiene == PASS && seo == PASS && unit_tests_failed == 0"
+    domain: "Local & CI verification suite"
+    codomain: "bool"
+    invariants:
+      - "All bash scripts pass bashrs lint with 0 errors and 0 warnings"
+      - "All provable contracts pass pv validate with 0 errors"
+
+proof_obligations:
+  - type: invariant
+    property: "Every asset linked into GitHub Pages has a verified disk file, contract entry, and SHACL shape"
+    formal: "forall a in manifest.assets: exists(a.path) && shacl_conforms(a)"
+    applies_to: all
+  - type: invariant
+    property: "All shell scripts are bashrs-clean (0 errors, 0 warnings)"
+    formal: "bashrs_lint(script).errors == 0 && bashrs_lint(script).warnings == 0"
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-PORTAL-MANIFEST-SCHEMA
+    rule: "site/repo-proof-manifest.json must declare schema paiml-repo-proof-v1 and valid JSON"
+    prediction: "jq -e '.schema == \"paiml-repo-proof-v1\"' site/repo-proof-manifest.json exits 0"
+    test: "./scripts/generate-proof-manifest.sh --self-test && jq -e '.schema == \"paiml-repo-proof-v1\"' site/repo-proof-manifest.json"
+    if_fails: "RMEDIA Studio cannot ingest proof manifest"
+  - id: FALSIFY-LINKED-ASSETS-EXIST
+    rule: "Every demo path in site/repo-proof-manifest.json exists on disk"
+    prediction: "0 missing demo files"
+    test: "for p in $(jq -r '.demos[].path' site/repo-proof-manifest.json); do test -f \"$p\"; done"
+    if_fails: "GitHub Pages links to a nonexistent demo asset"
+  - id: FALSIFY-BASHRS-CLEAN
+    rule: "generate-proof-manifest.sh passes bashrs lint with 0 errors and 0 warnings"
+    prediction: "bashrs lint reports 0 error(s), 0 warning(s)"
+    test: "bashrs lint scripts/generate-proof-manifest.sh"
+    if_fails: "Shell script violates strict bashrs hygiene"

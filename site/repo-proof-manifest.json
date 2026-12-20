@@ -3,11 +3,16 @@
   "repo": "paiml/sovereign-ai-workflows-lab",
   "title": "Sovereign AI Workflows Lab — Rust, WASM & WebGPU",
   "description": "Self-verifying PAIML course demo repository with Pure-Rust/WASM WebGPU/WebGL2 simulations, Antigravity CLI & Electron captures, Databricks Web SQL hello world, and Provable Contracts.",
-  "commit": "f443b5456ef6",
+  "commit": "4c4b76302cc7",
   "paiml_url": "https://paiml.com",
   "github_url": "https://github.com/paiml/sovereign-ai-workflows-lab",
   "pages_url": "https://paiml.github.io/sovereign-ai-workflows-lab/",
   "catalogue_url": "https://github.com/paiml/catalogue/blob/main/courses/paiml-sandbox/outline.yaml",
+  "contracts": [
+    "contracts/workflows-v1.yaml",
+    "contracts/repo-proof-portal-v1.yaml",
+    "contracts/repo-proof-portal-v1.shacl.ttl"
+  ],
   "simulations": [
     {
       "id": "workflow-roofline",
@@ -63,9 +68,10 @@
     }
   ],
   "quality_gates": {
-    "pv_contracts": "PASS",
+    "pv_contracts": "FAIL",
+    "bashrs_lint": "PASS",
     "pmat_comply": "WARN",
-    "pmat_tdg_grade": "A",
+    "pmat_tdg_grade": "A-",
     "pmat_tdg_score": 95.8,
     "unit_tests": "2/2 PASS",
     "coverage_target": "100% (verified in CI llvm-cov)",

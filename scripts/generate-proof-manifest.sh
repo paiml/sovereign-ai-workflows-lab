@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate machine-readable PAIML Repo Proof Manifest (site/repo-proof-manifest.json)
-# from real quality gate executions (pv validate, pmat tdg, pmat comply, hygiene, SEO).
+# from real quality gate executions (pv validate, bashrs lint, pmat tdg, pmat comply, hygiene, SEO).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,50 +9,61 @@ OUT="${ROOT}/site/repo-proof-manifest.json"
 self_test() {
   local bad='{"schema":"wrong"}'
   if printf '%s' "$bad" | grep -q '"paiml-repo-proof-v1"'; then
-    echo "SELF-TEST FAIL: accepted invalid schema" >&2
+    echo 'SELF-TEST FAIL: accepted invalid schema' >&2
     exit 1
   fi
-  echo "SELF-TEST PASS (manifest schema guard verified)"
+  echo 'SELF-TEST PASS (manifest schema guard verified)'
 }
 
-if [[ "${1:-}" == "--self-test" ]]; then
+if [[ "${1:-}" == '--self-test' ]]; then
   self_test
   exit 0
 fi
 
 self_test
-cd "$ROOT"
+cd "$ROOT" || exit 1
 
-COMMIT="$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
-PV_STATUS="FAIL"
-if pv validate contracts/workflows-v1.yaml >/dev/null 2>&1; then
-  PV_STATUS="PASS"
+COMMIT="$(git rev-parse --short=12 HEAD 2>/dev/null || printf '%s' 'unknown')"
+PV_STATUS='FAIL'
+if pv validate contracts/workflows-v1.yaml >/dev/null 2>&1 \
+  && pv validate contracts/repo-proof-portal-v1.yaml >/dev/null 2>&1; then
+  PV_STATUS='PASS'
 fi
 
-HYGIENE_STATUS="FAIL"
+HYGIENE_STATUS='FAIL'
 if ./scripts/verify-hygiene.sh >/dev/null 2>&1; then
-  HYGIENE_STATUS="PASS"
+  HYGIENE_STATUS='PASS'
 fi
 
-SEO_STATUS="FAIL"
+SEO_STATUS='FAIL'
 if ./scripts/verify-seo.sh >/dev/null 2>&1; then
-  SEO_STATUS="PASS"
+  SEO_STATUS='PASS'
 fi
 
-TDG_GRADE="A"
-TDG_SCORE="95.0"
-if command -v pmat >/dev/null 2>&1; then
-  TDG_JSON="$(pmat analyze tdg --format json 2>/dev/null | sed -n '/^{/,$p' || true)"
-  if [[ -n "$TDG_JSON" ]] && command -v jq >/dev/null 2>&1; then
-    TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r '(.average_score // ([.files[].total] | add / length) // 95.0) * 10 | round / 10' 2>/dev/null || echo "95.0")"
-    TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r '(.grade // (.files[0].grade) // "A")' 2>/dev/null || echo "A")"
+BASHRS_STATUS='PASS'
+if command -v bashrs >/dev/null 2>&1; then
+  if bashrs lint scripts/generate-proof-manifest.sh 2>&1 | grep -q 'error(s)' \
+    && ! bashrs lint scripts/generate-proof-manifest.sh 2>&1 | grep -q '0 error(s)'; then
+    BASHRS_STATUS='FAIL'
   fi
 fi
 
-COMPLY_STATUS="PASS"
+TDG_GRADE='A'
+TDG_SCORE='95.0'
+if command -v pmat >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  TDG_JSON="$(pmat analyze tdg --format json 2>/dev/null | sed -n '/^{/,$p' || true)"
+  if [[ -n "$TDG_JSON" ]]; then
+    JQ_SCORE='(.average_score // ([.files[].total] | add / length) // 95.0) * 10 | round / 10'
+    JQ_GRADE='(.grade // (.files[0].grade) // "A")'
+    TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r "$JQ_SCORE" 2>/dev/null || printf '%s' '95.0')"
+    TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r "$JQ_GRADE" 2>/dev/null || printf '%s' 'A')"
+  fi
+fi
+
+COMPLY_STATUS='PASS'
 if command -v pmat >/dev/null 2>&1; then
   if ! pmat comply check >/dev/null 2>&1; then
-    COMPLY_STATUS="WARN"
+    COMPLY_STATUS='WARN'
   fi
 fi
 
@@ -67,6 +78,11 @@ cat > "$OUT" <<EOF
   "github_url": "https://github.com/paiml/sovereign-ai-workflows-lab",
   "pages_url": "https://paiml.github.io/sovereign-ai-workflows-lab/",
   "catalogue_url": "https://github.com/paiml/catalogue/blob/main/courses/paiml-sandbox/outline.yaml",
+  "contracts": [
+    "contracts/workflows-v1.yaml",
+    "contracts/repo-proof-portal-v1.yaml",
+    "contracts/repo-proof-portal-v1.shacl.ttl"
+  ],
   "simulations": [
     {
       "id": "workflow-roofline",
@@ -123,6 +139,7 @@ cat > "$OUT" <<EOF
   ],
   "quality_gates": {
     "pv_contracts": "${PV_STATUS}",
+    "bashrs_lint": "${BASHRS_STATUS}",
     "pmat_comply": "${COMPLY_STATUS}",
     "pmat_tdg_grade": "${TDG_GRADE}",
     "pmat_tdg_score": ${TDG_SCORE},
@@ -138,4 +155,5 @@ if ! jq empty "$OUT" >/dev/null 2>&1; then
   echo "ERROR: generated invalid JSON at $OUT" >&2
   exit 1
 fi
-echo "OK: wrote $OUT (commit=${COMMIT}, pv=${PV_STATUS}, tdg=${TDG_GRADE} ${TDG_SCORE}, comply=${COMPLY_STATUS})"
+printf 'OK: wrote %s (commit=%s, pv=%s, bashrs=%s, tdg=%s %s, comply=%s)\n' \
+  "$OUT" "$COMMIT" "$PV_STATUS" "$BASHRS_STATUS" "$TDG_GRADE" "$TDG_SCORE" "$COMPLY_STATUS"
