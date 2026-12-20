@@ -1,5 +1,9 @@
 //! `workflow-sim-wasm`: Pure-Rust/WASM interactive WebGPU + WebGL2 + Canvas2D visualizer
-//! for the 3 AI engineering workflow tracks (`aprender-cli`, `databricks-delta`, `antigravity-cli`).
+//! for the 3 AI engineering workflow tracks (`aprender-cli`, `databricks-delta`, `antigravity-cli`)
+//! plus the 3D Antigravity Neon + Helium Parallel Test-Fix Fan-Out simulation (`fanout3d`).
+
+#[cfg(target_arch = "wasm32")]
+pub mod fanout3d;
 
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
