@@ -1,0 +1,131 @@
+schema: rmedia-course-outline-v1
+course:
+  slug: paiml-sandbox
+  title: Sovereign AI Workflows — Coursera Sandbox Round-Trip
+  destination:
+    platform: coursera
+    sandbox_url: https://www.coursera.org/teach/paiml-sandbox/course/overview
+    branch_id: 8f_uHNaYEfCZjQr_xpY2qQ
+  provenance:
+    github_repo: https://github.com/paiml/sovereign-ai-workflows-lab
+    expected_commit: 5fbd318ff2a501dcf26bf14e9cdef74fac1ea099
+    live_sim_url: https://paiml.github.io/sovereign-ai-workflows-lab/
+    sources:
+      - kind: live_sim
+        label: Sovereign AI Workflows Interactive Sim (GitHub Pages)
+        url: https://paiml.github.io/sovereign-ai-workflows-lab/
+        embeddable: true
+        required: false
+      - kind: certification_guide
+        label: Databricks Official Data Engineer Associate Certification
+        url: https://www.databricks.com/learn/certification/data-engineer-associate
+        embeddable: false
+        required: false
+      - kind: official_docs
+        label: Databricks SQL Language Reference
+        url: https://docs.databricks.com/aws/en/sql/language-manual/
+        embeddable: false
+        required: false
+      - kind: cli_tool
+        label: Google Antigravity Documentation
+        url: https://antigravity.google/docs
+        embeddable: false
+        required: false
+
+modules:
+  - id: m01
+    title: Foundations & Live Tool Captures
+    lessons:
+      - id: m01-01-intro
+        title: Introduction — Course Roadmap & Round-Trip Pipeline
+        kind: video
+        style: intro_motion
+        capture_source: rmedia-svggen
+        duration_target_s: 30
+        output_mp4: ANIM/m01-01-intro/m01-01-intro.mp4
+        audio_status: pending_narration
+
+      - id: m01-02-agy-terminal-hello
+        title: Google Antigravity CLI (agy) — Hello World Terminal Capture
+        kind: video
+        style: terminal_capture
+        capture_source: real_tty_agy_cli
+        command: "agy --version && agy -p 'Print Hello World from Antigravity CLI'"
+        duration_target_s: 35
+        output_mp4: ANIM/m01-02-agy-terminal-hello/m01-02-agy-terminal-hello.mp4
+        audio_status: pending_narration
+
+      - id: m01-03-agy-app-hello
+        title: Google Antigravity Electron App — Hello World Desktop Capture
+        kind: video
+        style: desktop_capture
+        capture_source: real_x11_antigravity_electron
+        duration_target_s: 40
+        output_mp4: ANIM/m01-03-agy-app-hello/m01-03-agy-app-hello.mp4
+        audio_status: pending_narration
+
+      - id: m01-04-roundtrip-overview
+        title: Reading — Sovereign Round-Trip Architecture
+        kind: reading
+        style: markdown
+        capture_source: authored_markdown
+        file: readings/m01-01-roundtrip-overview.md
+
+      - id: m01-05-roundtrip-check
+        title: Quiz — Round-Trip Verification Gates
+        kind: quiz
+        style: graded_quiz
+        capture_source: authored_quiz
+        file: quizzes/m01-02-roundtrip-check.quiz.json
+
+  - id: m02
+    title: Databricks SQL, 3D Agent Fan-Out Simulation & Wrap-Up
+    lessons:
+      - id: m02-01-databricks-sql-hello
+        title: Databricks Web SQL Tutorial — Hello World Query
+        kind: video
+        style: web_capture
+        capture_source: real_databricks_sql_editor
+        sql: "SELECT 'Hello, Databricks!' AS greeting, current_timestamp() AS ran_at;"
+        duration_target_s: 45
+        output_mp4: ANIM/m02-01-databricks-sql-hello/m02-01-databricks-sql-hello.mp4
+        audio_status: pending_narration
+
+      - id: m02-02-sim-agy-fanout-3d
+        title: 3D Simulation — Antigravity Neon + Helium Parallel Test-Fix Fan-Out
+        kind: video
+        style: sim_3d_aprender_present
+        capture_source: aprender_present_webgpu_3d_sim
+        sim_spec:
+          coordinator_model: neon
+          worker_model: helium
+          worker_count: 6
+          scenario: parallel_failing_rust_tests_fanout_to_all_green
+        duration_target_s: 45
+        output_mp4: ANIM/m02-02-sim-agy-fanout-3d/m02-02-sim-agy-fanout-3d.mp4
+        audio_status: pending_narration
+
+      - id: m02-03-concept-agent-orchestration
+        title: Conceptual Demo — Coordinator Fan-Out & Quality-Gate Convergence
+        kind: video
+        style: conceptual_vector_anim
+        capture_source: rmedia_svggen_conceptual
+        duration_target_s: 40
+        output_mp4: ANIM/m02-03-concept-agent-orchestration/m02-03-concept-agent-orchestration.mp4
+        audio_status: pending_narration
+
+      - id: m02-04-conclusion
+        title: Conclusion — From Local Preview to Coursera Sandbox Publish
+        kind: video
+        style: outro_motion
+        capture_source: rmedia-svggen
+        duration_target_s: 25
+        output_mp4: ANIM/m02-04-conclusion/m02-04-conclusion.mp4
+        audio_status: pending_narration
+
+      - id: m02-05-roundtrip-lab
+        title: Lab — Verify Your Own Round-Trip Sandbox
+        kind: lab
+        style: hands_on_lab
+        capture_source: authored_lab
+        file: labs/m01-03-roundtrip-lab.lab.json
