@@ -1,0 +1,17 @@
+schema: rmedia-concept-v1
+lesson_id: m02-03-concept-agent-orchestration
+title: Coordinator Fan-Out & Quality-Gate Convergence
+architecture:
+  coordinator: Antigravity Neon
+  workers: 6x Antigravity Helium (parallel isolated worktrees)
+  stages:
+    - id: triage
+      label: Neon Triage (12 Failing Rust Tests)
+      budget_ms: 18
+    - id: fanout
+      label: Parallel Fan-Out (6 Helium Workers)
+      budget_ms: 20
+    - id: converge
+      label: Quality Gate Convergence (pmat + clippy + tests = 12/12 PASS)
+      budget_ms: 22
+  total_budget_ms: 110
