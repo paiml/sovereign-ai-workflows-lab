@@ -7,7 +7,9 @@
   "paiml_url": "https://paiml.com",
   "github_url": "https://github.com/paiml/sovereign-ai-workflows-lab",
   "pages_url": "https://paiml.github.io/sovereign-ai-workflows-lab/",
-  "catalogue_url": "https://github.com/paiml/catalogue/blob/main/courses/paiml-sandbox/outline.yaml",
+  "catalogue_url": "https://github.com/paiml/catalogue",
+  "catalogue_outline_path": "courses/paiml-sandbox/outline.yaml",
+  "catalogue_outline_state": "LOCAL_ONLY",
   "contracts": [
     "contracts/workflows-v1.yaml",
     "contracts/repo-proof-portal-v1.yaml",
