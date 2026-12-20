@@ -94,8 +94,9 @@
     </a>
     <nav aria-label="Primary links">
       <a href="https://paiml.com">PAIML.com</a>
-      <a href="https://github.com/paiml">GitHub Org</a>
-      <a href="https://github.com/paiml/sovereign-ai-workflows-lab">Source Repo (v1.0.0)</a>
+      <a href="./fanout3d.html">3D Fan-Out Sim</a>
+      <a href="./repo-proof-manifest.json">Proof Manifest JSON</a>
+      <a href="https://github.com/paiml/sovereign-ai-workflows-lab">Source Repo</a>
     </nav>
   </header>
 
@@ -142,6 +143,36 @@
       <noscript>
         <p>JavaScript/WebAssembly is disabled. Run the Rust CLI directly: <code>cargo run -p workflow-core -- aprender-cli 4 true</code>.</p>
       </noscript>
+    </section>
+
+    <section class="sim-card" style="margin-top:20px" aria-label="Verified Quality Proof and Repo Demos">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+        <h2 style="margin:0;font-size:20px">Verified Quality Proof &amp; Interactive Demos</h2>
+        <div id="proof-badges" style="display:flex;flex-wrap:wrap;gap:6px">
+          <span class="pill pill-ok">pv contracts: PASS</span>
+          <span class="pill pill-ok">pmat comply: PASS</span>
+          <span class="pill pill-ok">TDG: A+</span>
+          <span class="pill pill-ok">Tests &amp; Coverage: PASS</span>
+        </div>
+      </div>
+      <p class="lead" style="margin-bottom:12px">
+        Machine-readable proof manifest ingested by RMEDIA Studio:
+        <a href="./repo-proof-manifest.json" style="color:var(--accent)">repo-proof-manifest.json</a> ·
+        <a href="https://paiml.com" style="color:var(--accent)">Pragmatic AI Labs (paiml.com)</a>
+      </p>
+      <table class="metrics">
+        <thead>
+          <tr><th>Type</th><th>Demo / Simulation</th><th>Link</th></tr>
+        </thead>
+        <tbody id="proof-demos-body">
+          <tr><td>3D Simulation</td><td>Antigravity Neon + 6 Helium Parallel Test-Fix Fan-Out (aprender-present)</td><td><a href="./fanout3d.html" style="color:var(--accent)">Launch 3D Sim ↗</a></td></tr>
+          <tr><td>Terminal Capture</td><td>Google Antigravity CLI (agy) — Hello World (.sh + .termctrl)</td><td><a href="https://github.com/paiml/sovereign-ai-workflows-lab/blob/main/demos/m01-02-agy-terminal-hello.sh" style="color:var(--accent)">View Demo ↗</a></td></tr>
+          <tr><td>Desktop Capture</td><td>Google Antigravity Electron App — Hello World</td><td><a href="https://github.com/paiml/sovereign-ai-workflows-lab/blob/main/demos/m01-03-agy-app-hello.md" style="color:var(--accent)">View Demo ↗</a></td></tr>
+          <tr><td>Web SQL Capture</td><td>Databricks Web SQL Tutorial — Hello World Query</td><td><a href="https://github.com/paiml/sovereign-ai-workflows-lab/blob/main/demos/m02-01-databricks-sql-hello.sql" style="color:var(--accent)">View SQL ↗</a></td></tr>
+          <tr><td>Conceptual Anim</td><td>Coordinator Fan-Out &amp; Quality-Gate Convergence</td><td><a href="https://github.com/paiml/sovereign-ai-workflows-lab/blob/main/demos/m02-03-concept-agent-orchestration.yaml" style="color:var(--accent)">View Spec ↗</a></td></tr>
+          <tr><td>Provable Contract</td><td>contracts/workflows-v1.yaml (pv validate)</td><td><a href="https://github.com/paiml/sovereign-ai-workflows-lab/blob/main/contracts/workflows-v1.yaml" style="color:var(--accent)">View Contract ↗</a></td></tr>
+        </tbody>
+      </table>
     </section>
   </main>
 
