@@ -246,15 +246,18 @@ impl WorkflowSim {
             let text_y = y + fill_h * 0.64;
             let _ = ctx.fill_text(&st.name, pad_x, text_y);
             let val_txt = format!("{} ms", st.latency_ms);
-            let pill_w = (val_txt.len() as f64) * label_px * 0.64 + 18.0;
+            let pill_w = (val_txt.len() as f64) * label_px * 0.64 + 20.0;
             let pill_x = bar_x + bar_area_w - pill_w - 6.0;
             let pill_y = y + 4.0;
             let pill_h = (fill_h - 8.0).max(16.0);
-            ctx.set_fill_style_str("rgba(15, 23, 42, 0.90)");
+            ctx.set_fill_style_str("#1e293b");
             ctx.fill_rect(pill_x, pill_y, pill_w, pill_h);
+            ctx.set_stroke_style_str("#475569");
+            ctx.set_line_width(1.5);
+            ctx.stroke_rect(pill_x, pill_y, pill_w, pill_h);
             ctx.set_fill_style_str("#f8fafc");
             ctx.set_text_align("right");
-            let _ = ctx.fill_text(&val_txt, bar_x + bar_area_w - 14.0, text_y);
+            let _ = ctx.fill_text(&val_txt, bar_x + bar_area_w - 15.0, text_y);
             ctx.set_text_align("left");
         }
     }
