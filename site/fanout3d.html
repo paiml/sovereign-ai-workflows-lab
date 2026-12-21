@@ -3,29 +3,214 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Antigravity 3D Fan-Out Simulation — Neon + Helium Parallel Test Orchestration</title>
+<title>Antigravity 3D Fan-Out Cockpit — Neon + 6× Helium Parallel Test Orchestration</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0a0a; color: #ebe7dd; font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; overflow: hidden; }
-  .stage { position: relative; width: 100vw; height: 100vh; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #070b12; color: #e2e8f0;
+    font: 14px/1.4 "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    overflow: hidden;
+  }
+  /* Strict VID-C01/C02/G01 safe-zone cockpit: 36px sides, 24px top, 112px bottom HUD clearance */
+  .cockpit {
+    display: grid;
+    grid-template-rows: 64px 1fr;
+    gap: 14px;
+    width: 100vw;
+    height: calc(100vh - 112px);
+    padding: 24px 36px 0 36px;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 0 20px; border-radius: 12px;
+    background: linear-gradient(90deg, #0f172a 0%, #111c33 100%);
+    border: 1px solid #26344f;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-tag {
+    padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 13px;
+    background: rgba(255, 176, 0, 0.16); color: #ffb000; border: 1px solid rgba(255, 176, 0, 0.45);
+  }
+  .brand-title { font-size: 18px; font-weight: 700; color: #f8fafc; letter-spacing: 0.01em; }
+  .kpis { display: flex; align-items: center; gap: 10px; }
+  .kpi {
+    padding: 5px 12px; border-radius: 7px; font-size: 13px; font-weight: 700;
+    background: #0b1220; border: 1px solid #334155; color: #cbd5e1;
+  }
+  .kpi-pass { color: #4ade80; border-color: rgba(74, 222, 128, 0.45); }
+  .kpi-warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+  .kpi-info { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    min-height: 0;
+  }
+  .stage-card {
+    position: relative; border-radius: 12px; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #10192b 0%, #070b12 78%);
+    border: 1px solid #26344f;
+  }
+  .stage-hdr {
+    position: absolute; top: 12px; left: 16px; right: 16px; z-index: 3;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .stage-badge {
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    background: rgba(15, 23, 42, 0.86); border: 1px solid #334155; color: #94a3b8;
+  }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #hud { pointer-events: none; }
+  .sidebar {
+    display: grid; grid-template-rows: 1.55fr 0.72fr 0.55fr; gap: 12px; min-height: 0;
+  }
+  .panel {
+    background: #0d1422; border: 1px solid #26344f; border-radius: 12px;
+    padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #38bdf8; display: flex; justify-content: space-between; align-items: center;
+  }
+  .test-list {
+    display: grid; grid-template-columns: 1fr; gap: 4px; font-size: 12px;
+  }
+  .test-row {
+    display: grid; grid-template-columns: 36px 1fr 68px; align-items: center; gap: 8px;
+    padding: 3px 8px; border-radius: 5px; background: #090f1b; border: 1px solid #1e293b;
+  }
+  .wtag { color: #7dd3fc; font-weight: 700; }
+  .tname { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st { text-align: center; font-weight: 700; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+  .st-PASS { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+  .st-FIXING { background: rgba(251, 191, 36, 0.20); color: #fbbf24; }
+  .st-FAIL { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+  .bar-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .bar-lbl { display: flex; justify-content: space-between; color: #cbd5e1; }
+  .bar-track { height: 12px; border-radius: 6px; background: #1e293b; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 80ms linear; }
+  .gates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gate {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-radius: 7px; background: #090f1b; border: 1px solid #1e293b; font-size: 12px;
+  }
 </style>
 </head>
 <body>
-<div class="stage">
-  <canvas id="scene3d" width="1920" height="1080" aria-label="Antigravity 3D Neon and Helium Parallel Fan-Out Simulation"></canvas>
-  <canvas id="hud" width="1920" height="1080" aria-hidden="true"></canvas>
+<div class="cockpit">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">PAIML · SIMULATION</span>
+      <span class="brand-title">Antigravity Neon + 6× Helium Parallel Test-Fix Fan-Out</span>
+    </div>
+    <div class="kpis">
+      <span id="kpi-tier" class="kpi kpi-info">tier: webgl2</span>
+      <span id="kpi-workers" class="kpi kpi-warn">workers: 6/6</span>
+      <span id="kpi-passed" class="kpi kpi-pass">tests: 0/12</span>
+      <span id="kpi-speedup" class="kpi kpi-info">speedup: 1.0×</span>
+      <span id="kpi-time" class="kpi">t=0.0s</span>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="stage-card">
+      <div class="stage-hdr">
+        <span id="phase-pill" class="stage-badge">PHASE 1/4: NEON TRIAGE</span>
+        <span class="stage-badge">aprender-present 3D · 12 real repo tests</span>
+      </div>
+      <canvas id="scene3d" width="1120" height="836" aria-label="Antigravity 3D Neon and Helium Parallel Fan-Out Simulation"></canvas>
+      <canvas id="hud" width="1120" height="836" aria-hidden="true"></canvas>
+    </section>
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-title"><span>Live Repo Test Queue (12 Real Tests)</span><span id="q-count">0/12 PASS</span></div>
+        <div id="test-list" class="test-list"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><span>Wall-Time Roofline: Sequential vs 6× Helium</span><span id="roof-spd">1.0×</span></div>
+        <div class="bar-row">
+          <div class="bar-lbl"><span>Sequential (1 worker)</span><span id="seq-val">69.6 s</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;background:#64748b"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl"><span>Parallel Fan-Out (6× Helium)</span><span id="par-val">0.0 s</span></div>
+          <div class="bar-track"><div id="par-bar" class="bar-fill" style="width:4%;background:#38bdf8"></div></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><span>Quality-Gate Convergence</span><span>VID-G01</span></div>
+        <div class="gates">
+          <div class="gate"><span>pv validate</span><span id="g-pv" class="st st-FIXING">WAIT</span></div>
+          <div class="gate"><span>SHACL shapes</span><span id="g-shacl" class="st st-FIXING">WAIT</span></div>
+          <div class="gate"><span>bashrs lint</span><span id="g-bash" class="st st-FIXING">WAIT</span></div>
+          <div class="gate"><span>cargo test (12/12)</span><span id="g-cargo" class="st st-FAIL">FAIL</span></div>
+        </div>
+      </section>
+    </aside>
+  </main>
 </div>
 <script type="module">
   import init, { Fanout3dSim } from "./pkg/workflow_sim_wasm.js";
   await init();
   const sim = await Fanout3dSim.create("scene3d", "hud");
+  const elTier = document.getElementById("kpi-tier");
+  const elWorkers = document.getElementById("kpi-workers");
+  const elPassed = document.getElementById("kpi-passed");
+  const elSpeedup = document.getElementById("kpi-speedup");
+  const elTime = document.getElementById("kpi-time");
+  const elPhase = document.getElementById("phase-pill");
+  const elQ = document.getElementById("q-count");
+  const elList = document.getElementById("test-list");
+  const elRoofSpd = document.getElementById("roof-spd");
+  const elParVal = document.getElementById("par-val");
+  const elParBar = document.getElementById("par-bar");
+  const elGpv = document.getElementById("g-pv");
+  const elGshacl = document.getElementById("g-shacl");
+  const elGbash = document.getElementById("g-bash");
+  const elGcargo = document.getElementById("g-cargo");
+
+  function setGate(el, pass) {
+    el.textContent = pass ? "PASS" : "RUN";
+    el.className = "st " + (pass ? "st-PASS" : "st-FIXING");
+  }
+
   let last = performance.now();
   function frame(now) {
     const dt = (now - last) / 1000;
     last = now;
     sim.tick(dt);
+    const snap = JSON.parse(sim.telemetry_json());
+    elTier.textContent = snap.tier;
+    elWorkers.textContent = "active: " + snap.active_workers + "/6";
+    elPassed.textContent = "tests: " + snap.passed + "/12";
+    elSpeedup.textContent = "speedup: " + snap.speedup.toFixed(1) + "×";
+    elTime.textContent = "t=" + snap.time_s.toFixed(1) + "s";
+    elPhase.textContent = snap.phase;
+    elQ.textContent = snap.passed + "/12 PASS";
+    elRoofSpd.textContent = snap.speedup.toFixed(1) + "× faster";
+    elParVal.textContent = snap.par_s.toFixed(1) + " s";
+    elParBar.style.width = Math.min(100, Math.max(4, (snap.par_s / snap.seq_s) * 100)).toFixed(1) + "%";
+    elParBar.style.background = snap.passed === 12 ? "#4ade80" : "#38bdf8";
+    setGate(elGpv, snap.time_s >= 3.5);
+    setGate(elGshacl, snap.time_s >= 5.5);
+    setGate(elGbash, snap.time_s >= 7.5);
+    if (snap.passed === 12) {
+      elGcargo.textContent = "12/12 PASS";
+      elGcargo.className = "st st-PASS";
+    } else {
+      elGcargo.textContent = snap.passed + "/12";
+      elGcargo.className = "st " + (snap.passed > 0 ? "st-FIXING" : "st-FAIL");
+    }
+    elList.textContent = "";
+    for (const t of snap.tests) {
+      const row = document.createElement("div");
+      row.className = "test-row";
+      const w = document.createElement("span"); w.className = "wtag"; w.textContent = t.worker;
+      const n = document.createElement("span"); n.className = "tname"; n.textContent = t.name;
+      const s = document.createElement("span"); s.className = "st st-" + t.status; s.textContent = t.status;
+      row.append(w, n, s);
+      elList.appendChild(row);
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
