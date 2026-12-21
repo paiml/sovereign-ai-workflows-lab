@@ -13,19 +13,20 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
+// 12 REAL Rust unit tests from paiml/sovereign-ai-workflows-lab & paiml/rmedia (VID-G01)
 const TEST_NAMES: [&str; 12] = [
-    "test_auth_jwt",
-    "test_sql_parse",
-    "test_delta_merge",
-    "test_wasm_init",
-    "test_etag_304",
-    "test_dag_cycle",
-    "test_yaml_lint",
-    "test_csrf_guard",
-    "test_raf_frame",
-    "test_p0_merkle",
-    "test_booth_path",
-    "test_stage_e",
+    "workflow_core::all_three_tracks_tune",
+    "workflow_core::cli_args_cover_help",
+    "app_state::mvu_state_dirty_regions",
+    "provenance_mvu::peek_and_url_laws",
+    "outline_mvu::fail_closed_save_gate",
+    "productions_mvu::url_roundtrip",
+    "ui_node::format_unix_utc_iso_dates",
+    "ui_node::tree_invariant_disclosure",
+    "theme::wcag_contrast_and_targets",
+    "tests::dom_escaping_armed_confirm",
+    "tests::dailies_approve_gate_restore",
+    "tests::graph3d_cone_tree_picking",
 ];
 
 // Deterministic staggered fix completion times (seconds in 18s cycle)
@@ -122,6 +123,50 @@ impl Fanout3dSim {
         self.backend.tier().pill_label().to_string()
     }
 
+    /// JSON telemetry snapshot driving the interactive.paiml.com cockpit panels (VID-G01).
+    pub fn telemetry_json(&self) -> String {
+        let t = self.time_s;
+        let passed = FIX_TIMES.iter().filter(|&&ft| t >= ft).count();
+        let active_workers = if t < 2.5 {
+            0
+        } else {
+            (0..6usize)
+                .filter(|&w| !(t >= FIX_TIMES[w * 2] && t >= FIX_TIMES[w * 2 + 1]))
+                .count()
+        };
+        let seq_s = 69.6_f32;
+        let par_s = t.min(12.2).max(0.1);
+        let speedup = if passed == 0 {
+            1.0
+        } else {
+            (seq_s * (passed as f32 / 12.0) / par_s).clamp(1.0, 5.7)
+        };
+        let mut tests_json = String::from("[");
+        for (i, name) in TEST_NAMES.iter().enumerate() {
+            let ft = FIX_TIMES[i];
+            let st = if t >= ft {
+                "PASS"
+            } else if t >= ft - 1.8 {
+                "FIXING"
+            } else {
+                "FAIL"
+            };
+            if i > 0 {
+                tests_json.push(',');
+            }
+            tests_json.push_str(&format!(
+                r#"{{"name":"{name}","worker":"H{}","status":"{st}","ft":{ft:.1}}}"#,
+                (i / 2) + 1
+            ));
+        }
+        tests_json.push(']');
+        format!(
+            r#"{{"time_s":{t:.1},"tier":"{}","phase":"{}","passed":{passed},"total":12,"active_workers":{active_workers},"speedup":{speedup:.1},"seq_s":{seq_s:.1},"par_s":{par_s:.1},"tests":{tests_json}}}"#,
+            self.backend.tier().pill_label(),
+            phase_banner(t, passed)
+        )
+    }
+
     pub fn tick(&mut self, dt_s: f32) {
         self.time_s = (self.time_s + dt_s.clamp(0.0, 0.25)) % 18.0;
         self.draw();
@@ -147,20 +192,8 @@ impl Fanout3dSim {
             .draw_frame(self.width, self.height, &proj, &nodes, &edges);
 
         let labels = build_hud_labels(t, passed, converged);
-        let hint = format!(
-            "ANTIGRAVITY 3D FAN-OUT ({}) · {} · t={:.1}s",
-            self.backend.tier().pill_label(),
-            phase_banner(t, passed),
-            t
-        );
-        draw_hud_labels_3d(
-            &self.hud_ctx,
-            self.width,
-            self.height,
-            &proj,
-            &labels,
-            &hint,
-        );
+        // Pass empty bottom hint so nothing draws in the bottom HUD margin (VID-C02 / VID-G01)
+        draw_hud_labels_3d(&self.hud_ctx, self.width, self.height, &proj, &labels, "");
     }
 }
 
