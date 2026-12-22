@@ -1,0 +1,73 @@
+# Scene for m01-02: three read-only commands, typed in a clean shell. The narration sets the timing.
+schema_version = 1
+
+[contract]
+name = "agy-terminal-hello"
+description = "The Antigravity CLI and the Aprender CLI each print their version, and agy prints its agent help."
+
+[session]
+command = ["bash", "--noprofile", "--norc", "-i"]
+cwd = "."
+cols = 80
+rows = 20
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PS1 = "$ "
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+
+[[step]]
+wait_for = "$"
+timeout_ms = 10000
+
+[[step]]
+mark = "intro"
+
+[[step]]
+send = ["text:agy --version", "enter"]
+
+[[step]]
+wait_for = "1.6"
+timeout_ms = 20000
+
+[[step]]
+mark = "agy-version"
+
+[[step]]
+send = ["text:agy agents --help", "enter"]
+
+[[step]]
+wait_for = "Show help"
+timeout_ms = 20000
+
+[[step]]
+mark = "agy-help"
+
+[[step]]
+send = ["text:apr --version", "enter"]
+
+[[step]]
+wait_for = "apr 0"
+timeout_ms = 20000
+
+[[step]]
+mark = "apr-version"
+
+[render]
+fps = 30
+cell_width = 9
+cell_height = 18
+font_family = "JetBrains Mono"
+theme = "rmedia-dark"
+
+[scan]
+extra_deny = []
+
+[source]
+repo = "paiml/sovereign-ai-workflows-lab"
+commit = "e59a5abc32fdc4e765f203f428743fe07834ee6e"
+command = ["bash", "--noprofile", "--norc", "-i"]
+workdir = "."
+command_only = true
