@@ -1,0 +1,28 @@
+1
+00:00:00,500 --> 00:00:06,155
+Before you give an agent any work, check the machine. These six commands only read.
+
+2
+00:00:06,755 --> 00:00:12,125
+Start with the system. It prints the kernel name and the processor type.
+
+3
+00:00:12,725 --> 00:00:20,127
+Next, ask the Antigravity tool for its version. Write it down, because tools change often.
+
+4
+00:00:20,727 --> 00:00:26,388
+Now read the help for agents. This command lists the available agents.
+
+5
+00:00:26,988 --> 00:00:32,293
+The models command has the same shape. It lists the models you can choose.
+
+6
+00:00:32,893 --> 00:00:39,662
+Then check the Aprender tool. You get a version and a commit, so you can compare two machines.
+
+7
+00:00:40,262 --> 00:00:46,936
+Last, read how to list cached models. Now you know which tools you have, and what to ask them.
+

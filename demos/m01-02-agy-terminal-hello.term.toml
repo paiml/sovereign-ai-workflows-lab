@@ -1,59 +1,98 @@
-# Scene for m01-02: three read-only commands, typed in a clean shell. The narration sets the timing.
+# Scene for m01-02: six read-only commands, typed in a clean shell. The narration sets the timing.
 schema_version = 1
 
 [contract]
 name = "agy-terminal-hello"
-description = "The Antigravity CLI and the Aprender CLI each print their version, and agy prints its agent help."
+description = "Six read-only commands: the system, the Antigravity CLI version, its agent and model help, the Aprender CLI version and its model list help."
 
 [session]
 command = ["bash", "--noprofile", "--norc", "-i"]
-cwd = "."
+# Capture from the folder that holds this file and a clean checkout at source.commit.
+cwd = "sovereign-ai-workflows-lab"
 cols = 80
 rows = 20
 host = "none"
 term = "xterm-256color"
 
 [session.env]
+PATH = "${RMEDIA_TOOLS}:/usr/bin:/bin"
 PS1 = "$ "
 TZ = "UTC"
 LC_ALL = "C.UTF-8"
 
+# rmedia-srt-marks v2 srt-sha256=bd25febddc0e0671bce8fba6eec1068460d08c848d3a782d066f57f2a4190a59 cues=7
 [[step]]
 wait_for = "$"
 timeout_ms = 10000
 
 [[step]]
-mark = "intro"
+mark = "c01"
+
+[[step]]
+mark = "c02"
+
+[[step]]
+send = ["text:uname -sm", "enter"]
+cue = "c02"
+
+[[step]]
+wait_for = "Linux x86_64"
+timeout_ms = 20000
+
+[[step]]
+mark = "c03"
 
 [[step]]
 send = ["text:agy --version", "enter"]
+cue = "c03"
 
 [[step]]
 wait_for = "1.6"
 timeout_ms = 20000
 
 [[step]]
-mark = "agy-version"
+mark = "c04"
 
 [[step]]
 send = ["text:agy agents --help", "enter"]
+cue = "c04"
 
 [[step]]
-wait_for = "Show help"
+wait_for = "List available agents"
 timeout_ms = 20000
 
 [[step]]
-mark = "agy-help"
+mark = "c05"
+
+[[step]]
+send = ["text:agy models --help", "enter"]
+cue = "c05"
+
+[[step]]
+wait_for = "List available models"
+timeout_ms = 20000
+
+[[step]]
+mark = "c06"
 
 [[step]]
 send = ["text:apr --version", "enter"]
+cue = "c06"
 
 [[step]]
 wait_for = "apr 0"
 timeout_ms = 20000
 
 [[step]]
-mark = "apr-version"
+mark = "c07"
+
+[[step]]
+send = ["text:apr list --help | head -n 4", "enter"]
+cue = "c07"
+
+[[step]]
+wait_for = "List cached models"
+timeout_ms = 20000
 
 [render]
 fps = 30
@@ -69,5 +108,5 @@ extra_deny = []
 repo = "paiml/sovereign-ai-workflows-lab"
 commit = "e59a5abc32fdc4e765f203f428743fe07834ee6e"
 command = ["bash", "--noprofile", "--norc", "-i"]
-workdir = "."
+workdir = "sovereign-ai-workflows-lab"
 command_only = true
