@@ -1,13 +1,27 @@
 #!/usr/bin/env bash
+# The six read-only commands shown in m01-02-agy-terminal-hello.termctrl, in the same order.
 set -euo pipefail
 
-echo "$ agy --version"
+echo '$ uname -sm'
+uname -sm
+
+echo ""
+echo '$ agy --version'
 agy --version
 
 echo ""
-echo "$ agy agents --help | head -n 12"
-agy agents --help 2>&1 | head -n 12 || true
+echo '$ agy agents --help'
+agy agents --help
 
 echo ""
-echo "$ apr --version"
+echo '$ agy models --help'
+agy models --help
+
+echo ""
+echo '$ apr --version'
 apr --version
+
+echo ""
+echo '$ apr list --help | head -n 4'
+help_text="$(apr list --help)"
+printf '%s\n' "$help_text" | sed -n '1,4p'
