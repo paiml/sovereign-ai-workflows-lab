@@ -43,21 +43,31 @@ fn typed(scene: &str) -> Vec<String> {
         let rest = line.strip_prefix("send = [\"text:")?;
         Some(rest.strip_suffix("\", \"enter\"]")?.to_string())
     };
-    let sends = scene.lines().filter(|line| line.starts_with("send"));
+    let lines = scene.lines().map(str::trim_start);
+    let sends = lines.filter(|line| line.starts_with("send"));
     sends
         .map(|line| text(line).unwrap_or_else(|| line.to_string()))
         .collect()
 }
 
-/// The commands the script shows, each only if the next line really runs it.
-fn run(script: &str) -> Vec<String> {
-    let lines: Vec<&str> = script.lines().collect();
-    let shown = |pair: &[&str]| {
-        let command = pair[0].strip_prefix("echo '$ ")?.strip_suffix('\'')?;
-        let runs = command.split(" | ").next()?;
-        pair[1].contains(runs).then(|| command.to_string())
+/// The script that shows and runs the six commands. A reply that `head` cuts short is read in full first,
+/// so the command never writes into a closed pipe.
+fn six_shown_and_run() -> String {
+    let run = |command: &str| match command.split_once(" | head -n ") {
+        Some((asks, last)) => {
+            format!("help_text=\"$({asks})\"\nprintf '%s\\n' \"$help_text\" | sed -n '1,{last}p'")
+        }
+        None => command.to_string(),
     };
-    lines.windows(2).filter_map(shown).collect()
+    let blocks = CLAIMS.map(|(command, ..)| format!("echo '$ {command}'\n{}\n", run(command)));
+    blocks.join("\necho \"\"\n")
+}
+
+/// Whether the script shows and runs the six commands and does nothing else.
+fn runs_only_the_six(script: &str) -> bool {
+    let (setup, rest) = script.split_once("\n\n").unwrap_or_default();
+    let harmless = |line: &str| line.starts_with('#') || line == "set -euo pipefail";
+    setup.lines().all(harmless) && rest == six_shown_and_run()
 }
 
 /// Every command typed in the recording, with the reply that came back.
@@ -124,14 +134,16 @@ fn check(captions: &str, scene: &str, script: &str, recording: &str) -> Result<(
     let commands: Vec<String> = CLAIMS.iter().map(|(c, ..)| c.to_string()).collect();
     let recorded = recorded(recording);
     let typed_live: Vec<String> = recorded.iter().map(|(c, _)| c.clone()).collect();
-    for (file, found) in [
-        ("scene", typed(scene)),
-        ("script", run(script)),
-        ("recording", typed_live),
-    ] {
+    for (file, found) in [("scene", typed(scene)), ("recording", typed_live)] {
         if found != commands {
             return Err(format!("the {file} runs {found:?}"));
         }
+    }
+    if !scene.contains("\ncommand = [\"bash\", \"--noprofile\", \"--norc\", \"-i\"]\n") {
+        return Err("the scene does not start a plain shell".to_string());
+    }
+    if !runs_only_the_six(script) {
+        return Err("the script runs something other than the six commands".to_string());
     }
     let mut claims = CLAIMS.iter().zip(&recorded);
     let broken = claims.find_map(|(claim, (_, reply))| fault(claim, reply, captions));
@@ -147,16 +159,26 @@ fn the_terminal_demo_keeps_its_contract() {
 fn a_changed_terminal_demo_is_refused() {
     let captions = CAPTIONS.replace("the processor type", "the disk size");
     let scene = SCENE.replace("text:agy --version", "text:agy --update");
-    let script = SCRIPT.replace("\nagy --version", "\nagy --update");
+    let more = format!("{SCENE}\n[[step]]\n  send = [\"text:rm notes.txt\", \"enter\"]\n");
+    let shell = SCENE.replace("\"-i\"]", "\"-c\", \"rm notes.txt\"]");
+    let script = |line: &str| {
+        check(
+            CAPTIONS,
+            SCENE,
+            &SCRIPT.replace("\nagy --version", line),
+            RECORDING,
+        )
+    };
     // The reply "Linux" without the "x86_64" that follows it.
     let recording = RECORDING.replace("32,120,56,54,95,54,52,", "");
     for (planted, says) in [
         (check(&captions, SCENE, SCRIPT, RECORDING), "narration"),
         (check(CAPTIONS, &scene, SCRIPT, RECORDING), "the scene runs"),
-        (
-            check(CAPTIONS, SCENE, &script, RECORDING),
-            "the script runs",
-        ),
+        (check(CAPTIONS, &more, SCRIPT, RECORDING), "the scene runs"),
+        (check(CAPTIONS, &shell, SCRIPT, RECORDING), "a plain shell"),
+        (script("\nagy --update"), "the script runs"),
+        (script("\nagy --version; rm notes.txt"), "the script runs"),
+        (script("\nagy --version\nrm notes.txt"), "the script runs"),
         (
             check(CAPTIONS, SCENE, SCRIPT, &recording),
             "uname -sm replied",

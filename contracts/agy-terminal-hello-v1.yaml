@@ -14,7 +14,7 @@ equations:
     domain: "demos/m01-02-agy-terminal-hello.{srt,term.toml,sh,termctrl}"
     codomain: "bool"
     invariants:
-      - "The scene, the script and the recording run the same six commands in the same order"
+      - "The scene, the script and the recording run the same six commands in the same order, and nothing else"
       - "Every command asks for a system name, a version or a help text; none redirects, chains or runs anything else"
       - "Every reply in the recording holds the words that prove the sentence spoken about its command"
 
@@ -40,7 +40,7 @@ falsification_tests:
     if_fails: "The lesson says or shows something the recording does not"
   - id: FALSIFY-AGY-HELLO-PLANTED
     rule: "A changed caption, scene, script or recording is refused"
-    prediction: "Five planted faults are refused, each with its own reason"
+    prediction: "Nine planted faults are refused, each with its own reason"
     test: "cargo test -p workflow-core --test m01_02_terminal_demo a_changed_terminal_demo_is_refused"
     if_fails: "The check passes a demo that no longer matches its narration"
   - id: FALSIFY-AGY-HELLO-ONLY-PRINTS
