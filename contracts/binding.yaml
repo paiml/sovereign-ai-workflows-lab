@@ -1,4 +1,5 @@
-# Which code or test carries each contract equation. A terminal scene names its equation in `[contract] name`.
+# Which code or test carries each contract equation. A terminal scene names its contract in `[contract] name`,
+# without the version: `agy-terminal-hello` is `agy-terminal-hello-v1.yaml`.
 # `implemented` means that a passing test judges it.
 
 version: "1.0.0"

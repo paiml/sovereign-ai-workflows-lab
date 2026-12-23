@@ -10,12 +10,14 @@ metadata:
 
 equations:
   agy_terminal_hello:
-    formula: "commands(scene) == commands(script) == commands(recording) == C, |C| == 6, forall c in C: only_prints(c) && says(narration, c) && proves(reply(c), says(narration, c))"
+    formula: "scene == scene(C) && script == script(C) && narration == says(C) && commands(recording) == C, |C| == 6, forall c in C: only_prints(c) && cue(recording, c) == cue(narration, c) && shown(c) == keys(c) && proves(reply(c), says(c))"
     domain: "demos/m01-02-agy-terminal-hello.{srt,term.toml,sh,termctrl}"
     codomain: "bool"
     invariants:
       - "The scene, the script and the recording run the same six commands in the same order, and nothing else"
+      - "The scene starts a plain shell with only the tools folder and the system's own programs on its path"
       - "Every command asks for a system name, a version or a help text; none redirects, chains or runs anything else"
+      - "Each command is typed in the cue that speaks about it, and the screen shows the keys that were pressed"
       - "Every reply in the recording holds the words that prove the sentence spoken about its command"
 
 proof_obligations:
@@ -28,8 +30,8 @@ proof_obligations:
     formal: "forall c in commands(scene): only_prints(c)"
     applies_to: all
   - type: invariant
-    property: "Each spoken claim is shown on screen"
-    formal: "forall c in commands(recording): proves(reply(c), says(narration, c))"
+    property: "Each spoken claim is shown on screen, in its own cue"
+    formal: "forall c in commands(recording): cue(recording, c) == cue(narration, c) && proves(reply(c), says(c))"
     applies_to: all
 
 falsification_tests:
@@ -40,9 +42,14 @@ falsification_tests:
     if_fails: "The lesson says or shows something the recording does not"
   - id: FALSIFY-AGY-HELLO-PLANTED
     rule: "A changed caption, scene, script or recording is refused"
-    prediction: "Nine planted faults are refused, each with its own reason"
+    prediction: "Seventeen faults in the narration, the scene and the script and seven in the recording are refused, each with its reason"
     test: "cargo test -p workflow-core --test m01_02_terminal_demo a_changed_terminal_demo_is_refused"
     if_fails: "The check passes a demo that no longer matches its narration"
+  - id: FALSIFY-AGY-HELLO-HARMLESS
+    rule: "A change that runs and says the same is allowed"
+    prediction: "A wrapped caption, Windows line ends in the captions, another font, frame rate, description or comment all pass"
+    test: "cargo test -p workflow-core --test m01_02_terminal_demo a_change_that_runs_and_says_the_same_is_allowed"
+    if_fails: "The check blocks work that changes nothing a learner sees run"
   - id: FALSIFY-AGY-HELLO-ONLY-PRINTS
     rule: "A command that writes, chains or pipes into another program is refused"
     prediction: "Six such commands are refused"

@@ -1,4 +1,8 @@
 //! The m01-02 terminal demo keeps the promises in contracts/agy-terminal-hello-v1.yaml.
+//!
+//! The six claims below say what the demo runs, says and shows. The narration, the scene and the script
+//! are compared line by line with what these claims call for, so nothing can be added, moved or reworded
+//! in one of them alone.
 
 use serde_json::Value;
 
@@ -7,52 +11,106 @@ const SCENE: &str = include_str!("../../../demos/m01-02-agy-terminal-hello.term.
 const SCRIPT: &str = include_str!("../../../demos/m01-02-agy-terminal-hello.sh");
 const RECORDING: &str = include_str!("../../../demos/m01-02-agy-terminal-hello.termctrl");
 
-/// Each command, what the narration says about it, and the words in its recorded reply that prove it.
+/// What the narration says in cue 1, before the first command.
+const OPENING: &str =
+    "Before you give an agent any work, check the machine. These six commands only read.";
+
+/// Each command, what the narration says while it runs, and the words in its reply that prove it.
+/// The first command belongs to cue 2, the last one to cue 7.
 const CLAIMS: [(&str, &str, &str); 6] = [
     (
         "uname -sm",
-        "It prints the kernel name and the processor type.",
+        "Start with the system. It prints the kernel name and the processor type.",
         "Linux x86_64",
     ),
     (
         "agy --version",
-        "ask the Antigravity tool for its version",
+        "Next, ask the Antigravity tool for its version. Write it down, because tools change often.",
         "1.6.",
     ),
     (
         "agy agents --help",
-        "This command lists the available agents.",
+        "Now read the help for agents. This command lists the available agents.",
         "List available agents",
     ),
     (
         "agy models --help",
-        "It lists the models you can choose.",
+        "The models command has the same shape. It lists the models you can choose.",
         "List available models",
     ),
-    ("apr --version", "You get a version and a commit", "apr 0."),
+    (
+        "apr --version",
+        "Then check the Aprender tool. You get a version and a commit, so you can compare two machines.",
+        "apr 0.",
+    ),
     (
         "apr list --help | head -n 4",
-        "read how to list cached models",
+        "Last, read how to list cached models. Now you know which tools you have, and what to ask them.",
         "List cached models",
     ),
 ];
 
-/// The commands the scene types. A line of another shape stays as it is, so no check can match it.
-fn typed(scene: &str) -> Vec<String> {
-    let text = |line: &str| {
-        let rest = line.strip_prefix("send = [\"text:")?;
-        Some(rest.strip_suffix("\", \"enter\"]")?.to_string())
-    };
-    let lines = scene.lines().map(str::trim_start);
-    let sends = lines.filter(|line| line.starts_with("send"));
-    sends
-        .map(|line| text(line).unwrap_or_else(|| line.to_string()))
-        .collect()
+/// The scene around its steps. A `*` stands for words or a number that change nothing the scene runs.
+const SCENE_FRAME: &str = r#"# *
+schema_version = 1
+
+[contract]
+name = "agy-terminal-hello"
+description = "*"
+
+[session]
+command = ["bash", "--noprofile", "--norc", "-i"]
+# *
+cwd = "sovereign-ai-workflows-lab"
+cols = 80
+rows = 20
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PATH = "${RMEDIA_TOOLS}:/usr/bin:/bin"
+PS1 = "$ "
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+
+# rmedia-srt-marks v2 srt-sha256=* cues=7
+STEPS
+[render]
+fps = *
+cell_width = *
+cell_height = *
+font_family = "*"
+theme = "*"
+
+[scan]
+extra_deny = []
+
+[source]
+repo = "paiml/sovereign-ai-workflows-lab"
+commit = "*"
+command = ["bash", "--noprofile", "--norc", "-i"]
+workdir = "sovereign-ai-workflows-lab"
+command_only = true
+"#;
+
+/// The scene the claims call for: each command is typed in its own cue, then the scene waits for its reply.
+fn scene_wanted() -> String {
+    let step = |lines: &str| format!("[[step]]\n{lines}\n\n");
+    let mut steps = step("wait_for = \"$\"\ntimeout_ms = 10000") + &step("mark = \"c01\"");
+    for (cue, (command, _, proof)) in (2..).zip(CLAIMS) {
+        let reply = proof.trim_end_matches('.');
+        steps += &step(&format!("mark = \"c0{cue}\""));
+        steps += &step(&format!(
+            "send = [\"text:{command}\", \"enter\"]\ncue = \"c0{cue}\""
+        ));
+        steps += &step(&format!("wait_for = \"{reply}\"\ntimeout_ms = 20000"));
+    }
+    SCENE_FRAME.replace("STEPS\n", &steps)
 }
 
-/// The script that shows and runs the six commands. A reply that `head` cuts short is read in full first,
-/// so the command never writes into a closed pipe.
-fn six_shown_and_run() -> String {
+/// The script the claims call for: it shows and runs the six commands. A reply that `head` cuts short is
+/// read in full first, so the command never writes into a closed pipe.
+fn script_wanted() -> String {
     let run = |command: &str| match command.split_once(" | head -n ") {
         Some((asks, last)) => {
             format!("help_text=\"$({asks})\"\nprintf '%s\\n' \"$help_text\" | sed -n '1,{last}p'")
@@ -60,42 +118,93 @@ fn six_shown_and_run() -> String {
         None => command.to_string(),
     };
     let blocks = CLAIMS.map(|(command, ..)| format!("echo '$ {command}'\n{}\n", run(command)));
-    blocks.join("\necho \"\"\n")
+    let setup = "#!/usr/bin/env bash\n# *\nset -euo pipefail\n\n";
+    format!("{setup}{}", blocks.join("\necho \"\"\n"))
 }
 
-/// Whether the script shows and runs the six commands and does nothing else.
-fn runs_only_the_six(script: &str) -> bool {
-    let (setup, rest) = script.split_once("\n\n").unwrap_or_default();
-    let harmless = |line: &str| line.starts_with('#') || line == "set -euo pipefail";
-    setup.lines().all(harmless) && rest == six_shown_and_run()
+/// The words of each cue, one cue per line. A cue without its number or its times keeps them, so it fits nothing.
+fn spoken(captions: &str) -> String {
+    let captions = captions.replace("\r\n", "\n");
+    let words = |(n, cue): (u32, &str)| {
+        let (times, words) = cue.strip_prefix(&format!("{n}\n"))?.split_once('\n')?;
+        times.contains(" --> ").then(|| words.replace('\n', " "))
+    };
+    let cues = (1..).zip(captions.trim_end().split("\n\n"));
+    let lines = cues.map(|(n, cue)| words((n, cue)).unwrap_or_else(|| cue.to_string()));
+    lines.collect::<Vec<_>>().join("\n")
 }
 
-/// Every command typed in the recording, with the reply that came back.
-fn recorded(recording: &str) -> Vec<(String, String)> {
-    let mut all: Vec<(String, String)> = Vec::new();
-    let mut entered = true;
-    for line in recording.lines() {
-        let event: Value = serde_json::from_str(line).expect("one JSON event per line");
-        let bytes = event["bytes"].as_array().into_iter().flatten();
-        for byte in bytes.filter_map(Value::as_u64) {
-            let c = char::from(u8::try_from(byte).expect("a byte"));
-            match (event["type"].as_str(), entered) {
-                (Some("input"), true) => {
-                    all.push((c.to_string(), String::new()));
-                    entered = false;
-                }
-                (Some("input"), false) if c == '\r' => entered = true,
-                (Some("input"), false) => all.last_mut().expect("a command").0.push(c),
-                (Some("output"), true) => {
-                    if let Some(last) = all.last_mut() {
-                        last.1.push(c);
-                    }
-                }
-                _ => {}
-            }
+/// Whether a line is the wanted one. A `*` takes plain words and numbers only, so no value can hide behind it.
+fn fits(line: &str, wanted: &str) -> bool {
+    let Some((before, after)) = wanted.split_once('*') else {
+        return line == wanted;
+    };
+    let plain = |c: char| c.is_alphanumeric() || " .,:-".contains(c);
+    let rest = line.strip_prefix(before);
+    rest.and_then(|rest| rest.strip_suffix(after))
+        .is_some_and(|free| free.chars().all(plain))
+}
+
+/// The first line of a file that is not the wanted one. Windows line ends count as a difference: bash cannot run them.
+fn stray(file: &str, found: &str, wanted: &str) -> Option<String> {
+    let (mut found, mut wanted) = (found.split('\n'), wanted.split('\n'));
+    loop {
+        match (found.next(), wanted.next()) {
+            (None, None) => return None,
+            (Some(line), Some(want)) if fits(line, want) => {}
+            (line, want) => return Some(format!("the {file} has {line:?}, not {want:?}")),
         }
     }
-    all
+}
+
+/// One command of the recording: its cue, the keys pressed, what the screen showed for them, and the reply.
+#[derive(Default)]
+struct Typed {
+    cue: String,
+    keys: String,
+    shown: String,
+    reply: String,
+}
+
+/// The text of one event of the recording.
+fn text(event: &Value) -> Option<String> {
+    let bytes = event["bytes"].as_array()?.iter();
+    bytes
+        .map(|byte| u8::try_from(byte.as_u64()?).ok().map(char::from))
+        .collect()
+}
+
+/// Every command typed in the recording. Before the first one, the screen shows the bare prompt.
+fn recorded(recording: &str) -> Result<Vec<Typed>, String> {
+    let mut all: Vec<Typed> = Vec::new();
+    let (mut start, mut cue) = (String::new(), "");
+    let events: Result<Vec<Value>, _> = recording.lines().map(serde_json::from_str).collect();
+    let events = events.map_err(|why| format!("the recording cannot be read: {why}"))?;
+    let mut typing = false;
+    for event in &events {
+        match (event["type"].as_str(), text(event), all.last_mut()) {
+            (Some("header"), ..) => {}
+            (Some("marker"), ..) => cue = event["name"].as_str().unwrap_or_default(),
+            (Some("input"), Some(key), Some(_)) if typing && key == "\r" => typing = false,
+            (Some("input"), Some(key), Some(last)) if typing => last.keys += &key,
+            (Some("input"), Some(key), _) => {
+                typing = true;
+                all.push(Typed {
+                    cue: cue.to_string(),
+                    keys: key,
+                    ..Typed::default()
+                });
+            }
+            (Some("output"), Some(shown), Some(last)) if typing => last.shown += &shown,
+            (Some("output"), Some(reply), Some(last)) => last.reply += &reply,
+            (Some("output"), Some(shown), None) => start += &shown,
+            _ => return Err(format!("the recording holds {event}")),
+        }
+    }
+    match start.trim_start_matches("\u{1b}[?2004h") {
+        "$ " => Ok(all),
+        _ => Err(format!("the recording starts with {start:?}")),
+    }
 }
 
 /// Whether a command can only print: a system name, a version or a help text, perhaps cut short by `head`.
@@ -113,41 +222,62 @@ fn has_commit(reply: &str) -> bool {
     commit.len() >= 7 && commit.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-/// Why one claim does not hold, if it does not.
-fn fault(
-    (command, says, proof): &(&str, &str, &str),
-    reply: &str,
-    captions: &str,
-) -> Option<String> {
+/// Whether a reply proves the sentence, with no second prompt in it that would show another command.
+fn proves(reply: &str, says: &str, proof: &str) -> bool {
+    let answer = reply.strip_suffix("$ ").unwrap_or(reply);
+    answer.contains(proof)
+        && !answer.contains("$ ")
+        && (!says.contains("commit") || has_commit(answer))
+}
+
+/// The promise that one recorded command breaks, if any.
+fn judge(cue: usize, claim: &(&str, &str, &str), typed: &Typed) -> Result<(), String> {
+    let (command, says, proof) = *claim;
+    let (keys, shown, place) = (&typed.keys, &typed.shown, &typed.cue);
     if !only_prints(command) {
-        return Some(format!("{command} can do more than print"));
+        return Err(format!("{command} can do more than print"));
     }
-    if !captions.contains(says) {
-        return Some(format!("the narration does not say {says:?}"));
+    if keys != command || shown != command || *place != format!("c0{cue}") {
+        return Err(format!(
+            "the recording types {keys:?}, shown as {shown:?}, in {place}"
+        ));
     }
-    let proven = reply.contains(proof) && (!says.contains("commit") || has_commit(reply));
-    (!proven).then(|| format!("{command} replied {reply:?}"))
+    if !proves(&typed.reply, says, proof) {
+        return Err(format!("{command} replied {:?}", typed.reply));
+    }
+    Ok(())
 }
 
 /// The first promise of the contract these files break, if any.
 fn check(captions: &str, scene: &str, script: &str, recording: &str) -> Result<(), String> {
-    let commands: Vec<String> = CLAIMS.iter().map(|(c, ..)| c.to_string()).collect();
-    let recorded = recorded(recording);
-    let typed_live: Vec<String> = recorded.iter().map(|(c, _)| c.clone()).collect();
-    for (file, found) in [("scene", typed(scene)), ("recording", typed_live)] {
-        if found != commands {
-            return Err(format!("the {file} runs {found:?}"));
-        }
+    let says = CLAIMS.map(|(_, says, _)| says).join("\n");
+    let stray = stray(
+        "narration",
+        &spoken(captions),
+        &format!("{OPENING}\n{says}"),
+    )
+    .or_else(|| stray("scene", scene, &scene_wanted()))
+    .or_else(|| stray("script", script, &script_wanted()));
+    if let Some(why) = stray {
+        return Err(why);
     }
-    if !scene.contains("\ncommand = [\"bash\", \"--noprofile\", \"--norc\", \"-i\"]\n") {
-        return Err("the scene does not start a plain shell".to_string());
+    let recorded = recorded(recording)?;
+    if recorded.len() != CLAIMS.len() {
+        return Err(format!("the recording runs {} commands", recorded.len()));
     }
-    if !runs_only_the_six(script) {
-        return Err("the script runs something other than the six commands".to_string());
-    }
-    let mut claims = CLAIMS.iter().zip(&recorded);
-    let broken = claims.find_map(|(claim, (_, reply))| fault(claim, reply, captions));
-    broken.map_or(Ok(()), Err)
+    (2..)
+        .zip(CLAIMS.iter().zip(&recorded))
+        .try_for_each(|(cue, (claim, typed))| judge(cue, claim, typed))
+}
+
+/// What the check says once `from` has become `to` in one of the four files.
+fn changed(file: usize, from: &str, to: &str) -> Result<(), String> {
+    let mut files = [CAPTIONS, SCENE, SCRIPT, RECORDING].map(String::from);
+    let after = files[file].replacen(from, to, 1);
+    assert_ne!(files[file], after, "{from:?} is not in file {file}");
+    files[file] = after;
+    let [captions, scene, script, recording] = &files;
+    check(captions, scene, script, recording)
 }
 
 #[test]
@@ -157,37 +287,84 @@ fn the_terminal_demo_keeps_its_contract() {
 
 #[test]
 fn a_changed_terminal_demo_is_refused() {
-    let captions = CAPTIONS.replace("the processor type", "the disk size");
-    let scene = SCENE.replace("text:agy --version", "text:agy --update");
-    let more = format!("{SCENE}\n[[step]]\n  send = [\"text:rm notes.txt\", \"enter\"]\n");
-    let shell = SCENE.replace("\"-i\"]", "\"-c\", \"rm notes.txt\"]");
-    let script = |line: &str| {
-        check(
-            CAPTIONS,
-            SCENE,
-            &SCRIPT.replace("\nagy --version", line),
-            RECORDING,
-        )
-    };
-    // The reply "Linux" without the "x86_64" that follows it.
-    let recording = RECORDING.replace("32,120,56,54,95,54,52,", "");
-    for (planted, says) in [
-        (check(&captions, SCENE, SCRIPT, RECORDING), "narration"),
-        (check(CAPTIONS, &scene, SCRIPT, RECORDING), "the scene runs"),
-        (check(CAPTIONS, &more, SCRIPT, RECORDING), "the scene runs"),
-        (check(CAPTIONS, &shell, SCRIPT, RECORDING), "a plain shell"),
-        (script("\nagy --update"), "the script runs"),
-        (script("\nagy --version; rm notes.txt"), "the script runs"),
-        (script("\nagy --version\nrm notes.txt"), "the script runs"),
+    let agents = "This command lists the available agents.";
+    let models = "It lists the models you can choose.";
+    let quoted = "[[step]]\n  \"send\" = [\"text:rm notes.txt\", \"enter\"]\n\n[render]";
+    let step = "[[step]]\nsend = [\"text:rm notes.txt\", \"enter\"]\n\n[render]";
+    let prompt = "PS1 = \"$(rm notes.txt)$ \"";
+    let screen = "\"at_ms\":390,\"bytes\":[117]}\n{\"type\":\"input\"";
+    let (narration, scene, script) = (0, 1, 2);
+    for (file, from, to) in [
+        (narration, "the processor type", "the disk size"),
+        (narration, agents, models),
+        (narration, "ask them.", "ask them. Nothing can fail."),
+        (narration, "\n4\n", "\n\n4\n"),
+        (scene, "text:agy --version", "text:agy --update"),
+        (scene, "[render]", step),
+        (scene, "[render]", quoted),
+        (scene, "\"-i\"]", "\"-c\", \"rm notes.txt\"]"),
+        (scene, "PATH = \"", "PATH = \"tools:"),
+        (scene, "PS1 = \"$ \"", prompt),
+        (scene, "description = \"", "description = \"\"\""),
+        (scene, "fps = 30", "fps = [30]"),
+        (script, "#!/usr/bin/env bash", "#!/bin/rm"),
+        (script, "\nagy --version", "\nagy --update"),
+        (script, "\nagy --version", "\nagy --version; rm notes.txt"),
+        (script, "\nagy --version", "\nagy --version\nrm notes.txt"),
+        (script, "pipefail\n", "pipefail\r\n"),
+    ] {
+        let why = changed(file, from, to).expect_err(to);
+        let says = ["the narration has", "the scene has", "the script has"][file];
+        assert!(why.starts_with(says), "{why}");
+    }
+    let linux = "[76,105,110,117,120,";
+    for (from, to, says) in [
+        // The reply "Linux" without the "x86_64" that follows it.
+        ("32,120,56,54,95,54,52,", "", "uname -sm replied"),
+        // The same reply after a prompt and a command that nobody typed: "$ rm".
         (
-            check(CAPTIONS, SCENE, SCRIPT, &recording),
+            linux,
+            "[36,32,114,109,10,76,105,110,117,120,",
             "uname -sm replied",
         ),
-        (check(CAPTIONS, SCENE, SCRIPT, ""), "the recording runs []"),
+        (screen, &screen.replace("117", "118"), "shown as \"vname"),
+        ("\"name\":\"c03\"", "\"name\":\"c04\"", "in c04"),
+        (
+            "\"type\":\"marker\"",
+            "\"type\":\"paste\"",
+            "the recording holds",
+        ),
+        // The first Enter is a space, so two commands run together.
+        (
+            "\"bytes\":[13]}",
+            "\"bytes\":[32]}",
+            "the recording runs 5 commands",
+        ),
+        // The screen shows "rm" before the first command.
+        (
+            "[27,91,63,50,48,48,52,104,36,32]",
+            "[114,109,10,36,32]",
+            "the recording starts with \"rm",
+        ),
     ] {
-        let why = planted.expect_err("a planted fault passed");
+        let why = changed(3, from, to).expect_err(to);
         assert!(why.contains(says), "{why}");
     }
+}
+
+#[test]
+fn a_change_that_runs_and_says_the_same_is_allowed() {
+    for (file, from, to) in [
+        (0, "check the machine.", "check\nthe machine."),
+        (1, "fps = 30", "fps = 60"),
+        (1, "JetBrains Mono", "Fira Code"),
+        (1, "Six read-only commands", "Six harmless commands"),
+        (2, "# The six", "# All six"),
+    ] {
+        assert_eq!(changed(file, from, to), Ok(()), "{to}");
+    }
+    let captions = CAPTIONS.replace('\n', "\r\n");
+    assert_eq!(check(&captions, SCENE, SCRIPT, RECORDING), Ok(()));
 }
 
 #[test]
