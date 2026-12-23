@@ -1,0 +1,14 @@
+# Which code or test carries each contract equation. A terminal scene names its equation in `[contract] name`.
+# `implemented` means that a passing test judges it.
+
+version: "1.0.0"
+target_crate: workflow-core
+
+bindings:
+  - contract: agy-terminal-hello-v1.yaml
+    equation: agy_terminal_hello
+    module_path: "m01_02_terminal_demo"
+    function: "check"
+    signature: "fn check(captions: &str, scene: &str, script: &str, recording: &str) -> Result<(), String>"
+    status: implemented
+    notes: "crates/workflow-core/tests/m01_02_terminal_demo.rs reads the four files in demos/ and runs in CI."
