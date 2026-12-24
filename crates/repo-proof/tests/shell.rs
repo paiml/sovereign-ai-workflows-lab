@@ -29,7 +29,7 @@ fn each_command_has_its_own_output_and_exit_code() {
         ("cat note; echo no >&2; echo a; exit 3", "it\nno\na\n", 3),
         ("ls ..; ls -A ~", "home\nrepo\n.gitconfig\n", 0),
         ("(sleep .1; echo z) &", "z\n", 0),
-        ("pwd | cut -c 1-5", "/tmp/\n", 0),
+        ("pwd | sed -n 's,^/private,,;s,^/tmp/.*,tmp,p'", "tmp\n", 0),
     ]);
 }
 
