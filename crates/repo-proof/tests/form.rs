@@ -56,6 +56,8 @@ fn a_file_with_one_fault_is_refused() {
         ("`License`", "` `", step),
         ("> The", "> A line more.\n> The", step),
         ("```console\n$ head", "```console\nMIT\n$ head", step),
+        ("$ head -n 1 LICENSE", "$ ", step),
+        ("$ cat note", "$  ", step),
         ("```console\n$ head", "```sh\n$ head", step),
         ("```\n\n> A", "```\n> A", step),
         ("```\n\n> A", "```\n\nA word more.\n\n> A", step),
@@ -71,6 +73,10 @@ fn a_file_with_one_fault_is_refused() {
     assert!(form(&format!("{GOOD}\n")).unwrap_err().contains(step));
     let no_steps = intro("No steps", "HEAD") + "\n";
     assert!(form(&no_steps).unwrap_err().contains(head));
+    let no_tag = GOOD.replace("L01", "");
+    for bad in [&no_tag, GOOD.trim_end()] {
+        assert!(form(bad).unwrap_err().contains(head));
+    }
     assert!(form("").unwrap_err().contains(head));
 }
 

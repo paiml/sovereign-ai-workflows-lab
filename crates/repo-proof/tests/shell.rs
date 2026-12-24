@@ -75,8 +75,8 @@ fn the_input_of_the_caller_stays_out() {
 #[test]
 fn a_tag_gives_the_files_of_that_tag() {
     let repo = tempfile::tempdir().unwrap();
-    let make = "git clone -qn \"$1\" . && none=$(echo one | git hash-object -w --stdin) &&
-        none=$(printf '100644 blob %s\tlesson' $none | git mktree) &&
+    let make = "git clone -qn \"$1\" . && file=$(echo one | git hash-object -w --stdin) &&
+        none=$(printf '100644 blob %s\tlesson' $file | git mktree) &&
         none=$(git -c user.name=a -c user.email=a commit-tree -m none $none) && git tag -f L01 $none";
     let mut shell = Command::new("sh");
     shell.args(["-c", make, "sh", REPO]).current_dir(&repo);

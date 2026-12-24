@@ -26,8 +26,10 @@ pub fn form(text: &str) -> Result<Form<'_>, String> {
     let tag = head.split_once("\n\nRuns at tag `");
     let tag = tag.and_then(|(_, rest)| rest.split_once('`'));
     let at = tag.map_or("HEAD", |(tag, _)| tag);
-    if title.is_empty() || head != intro(title, at) || steps.is_empty() {
-        return Err("this is not a title, a place and steps".into());
+    if title.is_empty() || at.is_empty() || head != intro(title, at) || steps.is_empty() {
+        return Err(
+            "this is not a title, a place and steps, with one line end after the last".into(),
+        );
     }
     Ok(Form { title, at, steps })
 }
@@ -57,7 +59,7 @@ pub fn claims(says: &str) -> impl Iterator<Item = &str> {
     says.split('`').skip(1).step_by(2)
 }
 
-/// One step: a quote of one line with a claim, and a block that starts with a command.
+/// One step: a quote of one line with a claim, and a block that starts with a command. A command is one line.
 fn step(part: &str) -> Result<Step<'_>, String> {
     let (says, rest) = part.split_once("\n\n```console\n").unwrap_or_default();
     let block = rest.strip_suffix("\n```").unwrap_or_default();
@@ -65,8 +67,9 @@ fn step(part: &str) -> Result<Step<'_>, String> {
     let named = claims(says).count() > 0 && claims(says).all(|c| !c.trim().is_empty());
     let claimed = named && says.matches('`').count() % 2 == 0 && !says.contains('\n');
     let commands = block.lines().filter_map(|l| l.strip_prefix("$ "));
-    let commands = commands.map(String::from).collect();
-    if !claimed || !block.starts_with("$ ") || !block.lines().all(plain) {
+    let commands: Vec<String> = commands.map(String::from).collect();
+    let empty = commands.iter().any(|c| c.trim().is_empty());
+    if !claimed || empty || !block.starts_with("$ ") || !block.lines().all(plain) {
         return Err(format!("this is not one quote and one block: {part}"));
     }
     Ok(Step { says, commands })
