@@ -1,0 +1,10 @@
+[package]
+name = "repo-proof"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Runs the demos, contracts and checks of a course repo, and writes what it measured"
+
+[dependencies]
+tempfile = "3"
