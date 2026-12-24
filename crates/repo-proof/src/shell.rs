@@ -15,7 +15,7 @@ pub struct Run {
 }
 
 /// Run `commands` one after the other in a fresh clone of `repo`, at the lesson tag `at`, or at `HEAD`, the commit that
-/// is checked out in `repo`.
+/// is checked out in `repo`. The clone has no remote, so a push cannot reach `repo`.
 ///
 /// Each command is one call of `sh -c` in the folder of the clone. Files stay from one command to the next; variables,
 /// functions, `cd` and the exit code do not. The shell gets a fixed `PATH`, `LC_ALL=C`, `TZ=UTC`, an empty home and no
@@ -25,41 +25,45 @@ pub struct Run {
 pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
     let place = tempfile::tempdir()?;
     let [clone, home] = ["repo", "home"].map(|name| place.path().join(name));
+    std::fs::create_dir(&clone)?;
     std::fs::create_dir(&home)?;
     let clean = |program: &str| {
         let mut tool = Command::new(program);
         tool.env_clear().env("HOME", &home).stdin(Stdio::null());
         tool.envs([("PATH", "/usr/bin:/bin"), ("LC_ALL", "C"), ("TZ", "UTC")]);
+        tool.current_dir(&clone);
         tool
     };
-    let git = |command: &mut Command| {
-        let out = command.output()?;
+    let git = |args: &[&str]| {
+        let out = clean("git").args(args).output()?;
         let said = String::from_utf8_lossy(&out.stderr);
         out.status.success().then_some(()).ok_or(Error::other(said))
     };
-    let version = match at {
-        "HEAD" => at.into(),
-        tag => format!("refs/tags/{tag}"),
-    };
     let from = repo.canonicalize()?;
-    git(clean("git").args(["clone", "-qn"]).args([&from, &clone]))?;
-    git(clean("git")
-        .args(["checkout", "-q", &version])
-        .current_dir(&clone))?;
+    let from = from.to_str().ok_or(Error::other("the path is not text"))?;
+    git(&["clone", "-qn", from, "."])?;
+    let mut version = at.to_string();
+    if at != "HEAD" {
+        version = format!("refs/tags/{at}");
+        git(&["show-ref", "--verify", &version])?; // checkout alone also takes `L01~1`
+    }
+    git(&["checkout", "-q", &version])?;
+    git(&["remote", "remove", "origin"])?;
     let one = |command: &String| {
-        let (start, mut printed) = (Instant::now(), String::new());
+        let fail = |why: String| Error::other(format!("`{command}`: {why}"));
+        let (start, mut bytes) = (Instant::now(), Vec::new());
         let (mut output, input) = pipe()?;
         let mut shell = clean("sh");
-        shell.args(["-c", command]).current_dir(&clone);
+        shell.args(["-c", command]);
         shell.stdout(input.try_clone()?).stderr(input);
         let mut child = shell.spawn()?;
         drop(shell); // it holds the other end of the pipe
-        output.read_to_string(&mut printed)?;
+        output.read_to_end(&mut bytes)?;
         let exit = child.wait()?.code();
         Ok(Run {
             command: command.clone(),
-            printed,
-            exit: exit.ok_or(Error::other("a signal stopped the shell"))?,
+            printed: String::from_utf8(bytes).map_err(|e| fail(e.to_string()))?,
+            exit: exit.ok_or(fail("a signal stopped the shell".into()))?,
             ms: start.elapsed().as_secs_f64() * 1000.0,
         })
     };

@@ -49,7 +49,7 @@ fn only_files_stay_from_one_command_to_the_next() {
         ("x=5; cd crates; echo $x > ../note; false", "", 1),
         ("echo \"$?$x\"; cat note", "0\n5\n", 0),
         ("echo $PATH $LC_ALL $TZ $#", "/usr/bin:/bin C UTC 0\n", 0),
-        ("echo ${CARGO_MANIFEST_DIR-none}", "none\n", 0),
+        ("echo ${CARGO_MANIFEST_DIR-none}; git remote", "none\n", 0),
     ]);
 }
 
@@ -81,7 +81,7 @@ fn time_is_taken_for_each_command() {
 #[test]
 fn a_tag_gives_the_files_of_that_tag() {
     let copy = tempfile::tempdir().unwrap();
-    let make = "git clone -qn \"$1\" . && git tag L01 && git branch side &&
+    let make = "git clone -qn \"$1\" . && git tag -f L01 && git branch side &&
         git symbolic-ref HEAD refs/heads/none";
     let mut shell = Command::new("sh");
     shell.args(["-c", make, "sh", REPO]).current_dir(&copy);
@@ -89,11 +89,10 @@ fn a_tag_gives_the_files_of_that_tag() {
     assert!(shell.status().unwrap().success());
     let runs = |at| runs(copy.path(), at, &["head -n 1 LICENSE"]);
     assert_eq!(runs("L01").unwrap()[0].printed, "MIT License\n");
-    let why = [runs("side"), runs("HEAD")].map(|r| r.unwrap_err().to_string());
-    assert!(
-        why[0].contains("side") && why[1].contains("HEAD"),
-        "{why:?}"
-    );
+    for no_tag in ["side", "L01^0", "HEAD"] {
+        let why = runs(no_tag).unwrap_err().to_string();
+        assert!(why.contains(no_tag), "{why}");
+    }
 }
 
 #[test]
@@ -102,8 +101,8 @@ fn what_does_not_work_is_an_error() {
         let runs = runs(repo.as_ref(), "HEAD", &["true", command]);
         runs.unwrap_err().to_string()
     };
-    assert!(why(REPO, "printf '\\376'").contains("UTF-8"));
-    assert!(why(REPO, "kill -KILL $$").contains("signal"));
+    assert!(why(REPO, "printf '\\376'").contains("376'`: invalid utf-8"));
+    assert!(why(REPO, "kill -KILL $$").contains("$$`: a signal"));
     let no_repo = why("/", "true");
     assert!(no_repo.contains("not a git repository") || no_repo.contains("does not exist"));
 }
