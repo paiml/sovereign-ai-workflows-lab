@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${ROOT}/site/repo-proof-manifest.json"
+OUT="${PROOF_OUT:-${ROOT}/site/repo-proof-manifest.json}"
 
 self_test() {
   local bad='{"schema":"wrong"}'
@@ -24,10 +24,21 @@ self_test
 cd "$ROOT" || exit 1
 
 COMMIT="$(git rev-parse --short=12 HEAD 2>/dev/null || printf '%s' 'unknown')"
-PV_STATUS='FAIL'
-if pv validate contracts/workflows-v1.yaml >/dev/null 2>&1 \
-  && pv validate contracts/repo-proof-portal-v1.yaml >/dev/null 2>&1; then
+
+# Every value starts as "not measured". Only a tool that really ran may change it.
+NOT='not measured'
+PV_STATUS="$NOT"
+BASHRS_STATUS="$NOT"
+TDG_GRADE="$NOT"
+TDG_SCORE='null'
+COMPLY_STATUS="$NOT"
+UNIT_TESTS="$NOT"
+
+if command -v pv >/dev/null 2>&1; then
   PV_STATUS='PASS'
+  for contract in contracts/*.yaml; do
+    pv validate "$contract" >/dev/null 2>&1 || PV_STATUS='FAIL'
+  done
 fi
 
 HYGIENE_STATUS='FAIL'
@@ -40,30 +51,31 @@ if ./scripts/verify-seo.sh >/dev/null 2>&1; then
   SEO_STATUS='PASS'
 fi
 
-BASHRS_STATUS='PASS'
 if command -v bashrs >/dev/null 2>&1; then
-  if bashrs lint scripts/generate-proof-manifest.sh 2>&1 | grep -q 'error(s)' \
-    && ! bashrs lint scripts/generate-proof-manifest.sh 2>&1 | grep -q '0 error(s)'; then
-    BASHRS_STATUS='FAIL'
+  BASHRS_STATUS='FAIL'
+  LINT="$(bashrs lint scripts/generate-proof-manifest.sh 2>&1 || true)"
+  if [[ "$LINT" == *[!0-9]"0 error(s)"* ]]; then
+    BASHRS_STATUS='PASS'
   fi
 fi
 
-TDG_GRADE='A'
-TDG_SCORE='95.0'
 if command -v pmat >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-  TDG_JSON="$(pmat analyze tdg --format json 2>/dev/null | sed -n '/^{/,$p' || true)"
-  if [[ -n "$TDG_JSON" ]]; then
-    JQ_SCORE='(.average_score // ([.files[].total] | add / length) // 95.0) * 10 | round / 10'
-    JQ_GRADE='(.grade // (.files[0].grade) // "A")'
-    TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r "$JQ_SCORE" 2>/dev/null || printf '%s' '95.0')"
-    TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r "$JQ_GRADE" 2>/dev/null || printf '%s' 'A')"
+  TDG_JSON="$(pmat tdg --format json 2>/dev/null | sed -n '/^{/,$p' || true)"
+  TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r '.score.total // empty | . * 10 | round / 10')"
+  TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r '.score.grade // empty')"
+  [[ -n "$TDG_SCORE" ]] || TDG_SCORE='null'
+  [[ -n "$TDG_GRADE" ]] || TDG_GRADE="$NOT"
+  COMPLY_STATUS='FAIL'
+  if pmat comply check >/dev/null 2>&1; then
+    COMPLY_STATUS='PASS'
   fi
 fi
 
-COMPLY_STATUS='PASS'
-if command -v pmat >/dev/null 2>&1; then
-  if ! pmat comply check >/dev/null 2>&1; then
-    COMPLY_STATUS='WARN'
+if command -v cargo >/dev/null 2>&1; then
+  UNIT_TESTS='FAIL'
+  if TEST_LOG="$(cargo test -p workflow-core --locked 2>&1)"; then
+    PASSED="$(printf '%s\n' "$TEST_LOG" | awk '/^test result: ok/ { n += $4 } END { print n + 0 }')"
+    [[ "$PASSED" -gt 0 ]] && UNIT_TESTS="${PASSED}/${PASSED} PASS"
   fi
 fi
 
@@ -77,9 +89,9 @@ cat > "$OUT" <<EOF
   "paiml_url": "https://paiml.com",
   "github_url": "https://github.com/paiml/sovereign-ai-workflows-lab",
   "pages_url": "https://paiml.github.io/sovereign-ai-workflows-lab/",
-  "catalogue_url": "https://github.com/paiml/catalogue",
-  "catalogue_outline_path": "courses/paiml-sandbox/outline.yaml",
-  "catalogue_outline_state": "LOCAL_ONLY",
+  "catalogue_url": null,
+  "catalogue_outline_path": null,
+  "catalogue_outline_state": null,
   "contracts": [
     "contracts/workflows-v1.yaml",
     "contracts/repo-proof-portal-v1.yaml",
@@ -145,8 +157,8 @@ cat > "$OUT" <<EOF
     "pmat_comply": "${COMPLY_STATUS}",
     "pmat_tdg_grade": "${TDG_GRADE}",
     "pmat_tdg_score": ${TDG_SCORE},
-    "unit_tests": "2/2 PASS",
-    "coverage_target": "100% (verified in CI llvm-cov)",
+    "unit_tests": "${UNIT_TESTS}",
+    "coverage_target": "100% of workflow-core lines (a gate in CI)",
     "hygiene": "${HYGIENE_STATUS}",
     "seo": "${SEO_STATUS}"
   }
@@ -159,3 +171,15 @@ if ! jq empty "$OUT" >/dev/null 2>&1; then
 fi
 printf 'OK: wrote %s (commit=%s, pv=%s, bashrs=%s, tdg=%s %s, comply=%s)\n' \
   "$OUT" "$COMMIT" "$PV_STATUS" "$BASHRS_STATUS" "$TDG_GRADE" "$TDG_SCORE" "$COMPLY_STATUS"
+
+# A value that is not measured, or not good, makes the proof red.
+RED=0
+for value in "$PV_STATUS" "$BASHRS_STATUS" "$COMPLY_STATUS" "$UNIT_TESTS" "$HYGIENE_STATUS" "$SEO_STATUS" "$TDG_GRADE"; do
+  case "$value" in
+    "$NOT" | FAIL | D* | F) RED=1 ;;
+  esac
+done
+if [[ "$RED" -eq 1 ]]; then
+  echo 'RED: a check failed or was not measured, see quality_gates in the manifest' >&2
+  exit 1
+fi
