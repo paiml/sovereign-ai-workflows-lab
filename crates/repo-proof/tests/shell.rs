@@ -37,11 +37,8 @@ fn only_files_stay_from_one_command_to_the_next() {
         ("x=5; cd crates; echo $x > ../note; false", "", 1),
         ("echo \"$?$x\"; cat note", "0\n5\n", 0),
         ("echo $PATH $LC_ALL $TZ $#", "/usr/bin:/bin C UTC 0\n", 0),
-        (
-            "echo $GIT_CONFIG_NOSYSTEM ${CARGO_MANIFEST_DIR-none}",
-            "1 none\n",
-            0,
-        ),
+        ("echo $GIT_CONFIG_NOSYSTEM$CARGO_PKG_NAME", "1\n", 0),
+        ("git var -l | grep -c 'IDENT=learner <a@'", "2\n", 0),
     ]);
 }
 
@@ -79,6 +76,7 @@ fn a_tag_gives_the_files_of_that_tag() {
         none=$(git -c user.name=a -c user.email=a commit-tree -m none $none) && git tag -f L01 $none";
     let mut shell = Command::new("sh");
     shell.args(["-c", make, "sh", REPO]).current_dir(&repo);
+    shell.env_clear().env("PATH", "/usr/bin:/bin"); // a `GIT_DIR` of the caller would move a real tag
     assert!(shell.status().unwrap().success());
     let runs = |at| runs(repo.path(), at, &["ls -A"]);
     assert_eq!(runs("L01").unwrap()[0].printed, ".git\n");
@@ -97,5 +95,5 @@ fn what_does_not_work_is_an_error() {
     };
     assert!(why(REPO, "printf '\\376'").contains("376'`: invalid utf-8"));
     assert!(why(REPO, "kill -KILL $$").contains("$$`: a signal"));
-    assert!(why("/", "true").contains("not appear to be a git repository"));
+    assert!(why("/", "true").contains("is not a repo"));
 }

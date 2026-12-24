@@ -18,8 +18,8 @@ pub struct Run {
 /// `repo` and does not know where `repo` is. This is not a sandbox: a command has the rights of the caller.
 ///
 /// Each command is one call of `sh -c` in the folder of the copy. Files stay from one command to the next; variables,
-/// functions, `cd` and the exit code do not. The shell gets a fixed `PATH`, `LC_ALL=C`, `TZ=UTC`, an empty home and no
-/// input. A command ends when the shell and all its jobs have closed the output. There is no time limit.
+/// functions, `cd` and the exit code do not. The shell gets a fixed `PATH`, `LC_ALL=C`, `TZ=UTC`, an empty home, no
+/// input, and the git name `learner`. A command ends when the shell and all its jobs have closed the output.
 ///
 /// Err when there is no repo or no tag, when an output is not text, or when a signal stops a shell.
 pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
@@ -32,6 +32,9 @@ pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
         tool.env_clear().env("HOME", &home).stdin(Stdio::null());
         tool.envs([("PATH", "/usr/bin:/bin"), ("LC_ALL", "C"), ("TZ", "UTC")]);
         tool.env("GIT_CONFIG_NOSYSTEM", "1").current_dir(&copy);
+        let who = ["AUTHOR", "COMMITTER"]; // git would take the names of the user and the host
+        tool.envs(who.map(|w| (format!("GIT_{w}_NAME"), "learner")));
+        tool.envs(who.map(|w| (format!("GIT_{w}_EMAIL"), "a@example.com")));
         tool
     };
     let git = |args: &str, more: &[&str]| {
@@ -42,6 +45,8 @@ pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
         out.status.success().then_some(()).ok_or(Error::other(said))
     };
     let from = repo.canonicalize()?;
+    let no_repo = Error::other("this folder is not a repo"); // git would also try `<folder>.git`
+    from.join(".git").exists().then_some(()).ok_or(no_repo)?;
     let from = from.to_str().ok_or(Error::other("the path is not text"))?;
     let refs = ["HEAD:refs/heads/main", "refs/tags/*:refs/tags/*"];
     git("init -q -b main", &[])?;
