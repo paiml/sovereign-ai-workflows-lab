@@ -1,0 +1,4 @@
+//! The gate of this repo runs the tests of `workflow-core`. This file adds the tests of `repo-proof` to them.
+
+#[path = "../../repo-proof/tests/shell.rs"]
+mod shell;
