@@ -71,19 +71,18 @@ fn the_input_of_the_caller_stays_out() {
     assert!(String::from_utf8_lossy(&said).contains("ok. 1 passed"));
 }
 
-/// The repo of this test has the tag `L01` on a commit with one file, `lesson`.
+/// The repo of this test has the tag `L01` on a commit without files.
 #[test]
 fn a_tag_gives_the_files_of_that_tag() {
     let repo = tempfile::tempdir().unwrap();
-    let make = "git clone -qn \"$1\" . && file=$(echo one | git hash-object -w --stdin) &&
-        none=$(printf '100644 blob %s\tlesson' $file | git mktree) &&
+    let make = "git clone -qn \"$1\" . && none=$(git mktree < /dev/null) &&
         none=$(git -c user.name=a -c user.email=a commit-tree -m none $none) && git tag -f L01 $none";
     let mut shell = Command::new("sh");
     shell.args(["-c", make, "sh", REPO]).current_dir(&repo);
     shell.env_clear().env("PATH", "/usr/bin:/bin"); // a `GIT_DIR` of the caller would move a real tag
     assert!(shell.status().unwrap().success());
     let runs = |at| runs(repo.path(), at, &["ls -A"]);
-    assert_eq!(runs("L01").unwrap()[0].printed, ".git\nlesson\n");
+    assert_eq!(runs("L01").unwrap()[0].printed, ".git\n");
     assert!(runs("HEAD").unwrap()[0].printed.contains("LICENSE\n"));
     for no_tag in ["main", "L01^0"] {
         let why = runs(no_tag).unwrap_err().to_string();

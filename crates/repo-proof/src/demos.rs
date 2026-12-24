@@ -22,17 +22,21 @@ pub struct Demo {
 }
 
 impl Demo {
-    /// Is the recorded file, letter by letter, what the run printed? Err names the first difference.
+    /// Is the recorded file, letter by letter, what the run printed? Err names the first line that differs.
     pub fn compare(&self, recorded: &str) -> Result<(), String> {
-        let mut lines = self.file.lines().zip(recorded.lines());
-        let first = lines.find(|(new, old)| new != old);
-        let same = (self.file == recorded).then_some(());
-        same.ok_or(format!("first difference (printed, recorded): {first:?}"))
+        let mut new = self.file.split_inclusive('\n');
+        let mut old = recorded.split_inclusive('\n');
+        loop {
+            match (new.next(), old.next()) {
+                (None, None) => return Ok(()),
+                (n, o) if n != o => return Err(format!("it prints {n:?}, recorded is {o:?}")),
+                _ => {}
+            }
+        }
     }
 }
 
 /// Run a demo of `repo`. Err when the file does not keep the form, or when the demo does not show what it says.
-///
 /// The exit code of a command is kept in its `Run` and is not compared. A demo that needs it prints it: `cmd; echo "exit=$?"`.
 pub fn play(repo: &Path, text: &str) -> Result<Demo, String> {
     let form = form(text)?;
@@ -90,11 +94,21 @@ fn hide_times(text: &str) -> String {
     hidden
 }
 
-/// Does an output line of this step hold `claim` as whole words? `commits=1` is not in `commits=12`.
+/// `commits=1` goes on in `commits=12`, in `commits=1.5` and in `commits=1-2`, but not in `commits=1.`
+fn goes_on(mut text: impl Iterator<Item = char>) -> bool {
+    match text.next() {
+        Some('.' | ',') => text.next().is_some_and(|c| c.is_ascii_digit()),
+        next => next.is_some_and(|c| c.is_alphanumeric() || "_-".contains(c)),
+    }
+}
+
+/// Does an output line of this step, with the times hidden, hold `claim` as whole words?
 fn shows(runs: &[Run], claim: &str) -> bool {
-    let word = |c: char| c.is_alphanumeric() || "_-".contains(c);
-    let whole = |l: &str, i| !l[..i].ends_with(word) && !l[i + claim.len()..].starts_with(word);
-    let lines = runs.iter().flat_map(|r| r.printed.lines());
-    let mut found = lines.flat_map(|l| l.match_indices(claim).map(move |(i, _)| (l, i)));
-    found.any(|(l, i)| whole(l, i))
+    let whole = |line: &str, i: usize| {
+        let after = line[i..].strip_prefix(claim);
+        after.is_some_and(|a| !goes_on(a.chars()) && !goes_on(line[..i].chars().rev()))
+    };
+    let line = |l: &str| l.char_indices().any(|(i, _)| whole(l, i));
+    let mut texts = runs.iter().map(|r| hide_times(&r.printed));
+    texts.any(|t| t.lines().any(line))
 }

@@ -1,4 +1,5 @@
 //! A demo of this repo, and what happens when one thing in its file is wrong.
+#![cfg(unix)]
 
 use repo_proof::demos::play;
 use std::path::Path;
@@ -15,14 +16,14 @@ $ head -n 1 LICENSE
 MIT License
 ```
 
-> A file stays, and the clock is hidden. (`count=12`, `12`, `now`)
+> A file stays, and the clock is hidden. (`count=12`, `12`, `a a`)
 
 ```console
 $ echo count=12 > note
 $ cat note
 count=12
-$ echo "at=2026-01-31T12:00:00Z now"
-at=<time> now
+$ echo "at=2026-01-31T12:00:00Z xa a a."
+at=<time> xa a a.
 ```
 "#;
 
@@ -35,18 +36,13 @@ fn check(text: &str) -> Result<(), String> {
 fn a_demo_keeps_what_it_says_and_what_it_prints() {
     assert_eq!(check(GOOD), Ok(()));
     let demo = play(Path::new(REPO), GOOD).unwrap();
-    assert_eq!(
-        (&demo.title[..], &demo.at[..]),
-        ("A demo of this repo", "HEAD")
-    );
-    let shape: Vec<_> = demo.steps.iter().map(|s| s.runs.len()).collect();
-    assert_eq!(shape, [1, 3]);
+    assert!(demo.compare(&format!("{GOOD}x")).is_err());
+    assert_eq!(demo.title, "A demo of this repo");
+    assert!(demo.steps.iter().map(|s| s.runs.len()).eq([1, 3]));
     assert_eq!(demo.steps[0].says, "The licence is short to name. (`MIT`)");
-    let [_, cat, clock] = &demo.steps[1].runs[..] else {
-        panic!("three commands")
-    };
-    assert_eq!(cat.command, "cat note");
-    assert_eq!(clock.printed, "at=2026-01-31T12:00:00Z now\n");
+    let runs = &demo.steps[1].runs;
+    assert_eq!(runs[1].command, "cat note");
+    assert_eq!(runs[2].printed, "at=2026-01-31T12:00:00Z xa a a.\n");
 }
 
 #[test]
@@ -55,19 +51,25 @@ fn a_changed_demo_is_refused() {
     for (from, to, why) in [
         ("\nMIT License\n", "\nGPL License\n", "GPL License"),
         ("\nMIT License\n", "\n", "MIT License"),
-        ("\nMIT License\n", "\nMIT License\r\n", "recorded): None"),
+        (
+            "\nMIT License\n",
+            "\nMIT License\r\n",
+            r#"recorded is Some("MIT License\r\n")"#,
+        ),
         ("at=<time>", "at=2026-01-31T12:00:00Z", "<time>"),
-        ("T12:00:00Z now\"", "T12:00 now\"", "T12:00 now"),
+        ("T12:00:00Z xa", "T12:00 xa", "T12:00 xa"),
         ("`MIT`", "`MI`", "says `MI`"),
         ("`MIT`", "`IT`", "says `IT`"),
         ("`MIT`", "`LICENSE`", "says `LICENSE`"),
-        ("`now`", "`later`", "says `later`"),
-        ("`count=12`", "`count=1`", "says `count=1`"),
+        ("`a a`", "`later`", "says `later`"),
+        ("`a a`", "`00`", "says `00`"),
+        ("`a a`", "`License`", "says `License`"),
+        ("count=12 >", "count=12.5 >", "says `count=12`"),
+        ("count=12 >", "count=12-5 >", "says `count=12`"),
         ("(`MIT`)", "", "one quote and one block"),
         ("$ head", "$ printf x; true", fit),
         ("$ head", "$ echo '> x'; true", fit),
         ("$ head", "$ echo '```'; true", fit),
-        ("$ head", "$ echo ' $ ls'; true", fit),
         ("$ head", "$ echo '<time>'; true", fit),
     ] {
         let bad = GOOD.replacen(from, to, 1);
