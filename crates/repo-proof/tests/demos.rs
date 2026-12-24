@@ -15,7 +15,7 @@ $ head -n 1 LICENSE
 MIT License
 ```
 
-> A file stays, and the clock is hidden. (`count=12`, `now`)
+> A file stays, and the clock is hidden. (`count=12`, `12`, `now`)
 
 ```console
 $ echo count=12 > note
