@@ -7,6 +7,7 @@ prp:RepoProofManifestShape a sh:NodeShape ;
   sh:property [ sh:path prp:schema ; sh:hasValue "paiml-repo-proof-v1" ; sh:minCount 1 ] ;
   sh:property [ sh:path prp:paimlUrl ; sh:hasValue "https://paiml.com" ; sh:minCount 1 ] ;
   sh:property [ sh:path prp:pagesUrl ; sh:pattern "^https://paiml\\.github\\.io/" ; sh:minCount 1 ] ;
+  sh:property [ sh:path prp:catalogueUrl ; sh:maxCount 0 ] ;
   sh:property [ sh:path prp:simulation ; sh:node prp:LinkedAssetShape ; sh:minCount 1 ] ;
   sh:property [ sh:path prp:demo ; sh:node prp:LinkedAssetShape ; sh:minCount 1 ] ;
   sh:property [ sh:path prp:pvContracts ; sh:hasValue "PASS" ; sh:minCount 1 ] ;

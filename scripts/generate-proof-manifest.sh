@@ -24,6 +24,7 @@ self_test
 cd "$ROOT" || exit 1
 
 COMMIT="$(git rev-parse --short=12 HEAD 2>/dev/null || printf '%s' 'unknown')"
+DIRTY="$(git status --porcelain -- . ':!site/repo-proof-manifest.json' 2>&1 || true)"
 
 # Every value starts as "not measured". Only a tool that really ran may change it.
 NOT='not measured'
@@ -34,7 +35,7 @@ TDG_SCORE='null'
 COMPLY_STATUS="$NOT"
 UNIT_TESTS="$NOT"
 
-if command -v pv >/dev/null 2>&1; then
+if pv --version 2>/dev/null | grep provable-contracts >/dev/null; then
   PV_STATUS='PASS'
   for contract in contracts/*.yaml; do
     pv validate "$contract" >/dev/null 2>&1 || PV_STATUS='FAIL'
@@ -53,16 +54,15 @@ fi
 
 if command -v bashrs >/dev/null 2>&1; then
   BASHRS_STATUS='FAIL'
-  LINT="$(bashrs lint scripts/generate-proof-manifest.sh 2>&1 || true)"
-  if [[ "$LINT" == *[!0-9]"0 error(s)"* ]]; then
+  if bashrs lint scripts/*.sh >/dev/null 2>&1; then
     BASHRS_STATUS='PASS'
   fi
 fi
 
 if command -v pmat >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
   TDG_JSON="$(pmat tdg --format json 2>/dev/null | sed -n '/^{/,$p' || true)"
-  TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r '.score.total // empty | . * 10 | round / 10')"
-  TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r '.score.grade // empty')"
+  TDG_SCORE="$(printf '%s' "$TDG_JSON" | jq -r '.score.total // empty | . * 10 | round / 10' 2>/dev/null || true)"
+  TDG_GRADE="$(printf '%s' "$TDG_JSON" | jq -r '.score.grade // empty' 2>/dev/null || true)"
   [[ -n "$TDG_SCORE" ]] || TDG_SCORE='null'
   [[ -n "$TDG_GRADE" ]] || TDG_GRADE="$NOT"
   COMPLY_STATUS='FAIL'
@@ -75,7 +75,7 @@ if command -v cargo >/dev/null 2>&1; then
   UNIT_TESTS='FAIL'
   if TEST_LOG="$(cargo test -p workflow-core --locked 2>&1)"; then
     PASSED="$(printf '%s\n' "$TEST_LOG" | awk '/^test result: ok/ { n += $4 } END { print n + 0 }')"
-    [[ "$PASSED" -gt 0 ]] && UNIT_TESTS="${PASSED}/${PASSED} PASS"
+    [[ "$PASSED" -gt 0 ]] && UNIT_TESTS="${PASSED} PASS"
   fi
 fi
 
@@ -174,11 +174,15 @@ printf 'OK: wrote %s (commit=%s, pv=%s, bashrs=%s, tdg=%s %s, comply=%s)\n' \
 
 # A value that is not measured, or not good, makes the proof red.
 RED=0
-for value in "$PV_STATUS" "$BASHRS_STATUS" "$COMPLY_STATUS" "$UNIT_TESTS" "$HYGIENE_STATUS" "$SEO_STATUS" "$TDG_GRADE"; do
+for value in "$PV_STATUS" "$BASHRS_STATUS" "$COMPLY_STATUS" "$UNIT_TESTS" "$HYGIENE_STATUS" "$SEO_STATUS" "$TDG_GRADE" "$TDG_SCORE"; do
   case "$value" in
-    "$NOT" | FAIL | D* | F) RED=1 ;;
+    "$NOT" | null | FAIL | D* | F) RED=1 ;;
   esac
 done
+if [[ -n "$DIRTY" ]]; then
+  echo 'RED: there are changes that are not in the commit' >&2
+  RED=1
+fi
 if [[ "$RED" -eq 1 ]]; then
   echo 'RED: a check failed or was not measured, see quality_gates in the manifest' >&2
   exit 1
