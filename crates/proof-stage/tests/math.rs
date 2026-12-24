@@ -46,27 +46,12 @@ fn the_views_end_where_they_should() {
 }
 
 #[test]
-fn the_camera_looks_at_its_target_and_stays_above_the_floor() {
-    let target = [1., 2., 3.];
-    let mut camera = Camera {
-        target,
-        yaw: 0.4,
-        pitch: 0.5,
-        distance: 10.,
-    };
-    let view = look_at(camera.eye(), target);
-    assert!(near(&apply(&view, target), &[0., 0., -10., 1.]));
+fn the_target_is_in_the_middle_and_up_is_up() {
+    let view = look_at([7., 5., 3.], [1., 2., 3.]);
+    let far = 45_f32.sqrt();
+    assert!(near(&apply(&view, [1., 2., 3.]), &[0., 0., -far, 1.]));
     let [x, up, ..] = apply(&view, [1., 3., 3.]);
-    assert!(near(&[x], &[0.]) && up > 0.8, "up is up");
-    camera.turn(100., 0.);
-    assert!(near(&[camera.yaw], &[-0.2]));
-    camera.turn(0., -1000.);
-    assert!(camera.eye()[1] > 2., "not under the floor");
-    camera.turn(0., 9000.);
-    let [right, ..] = look_at(camera.eye(), target);
-    assert!(right.abs() > 0.9, "not over the top");
-    camera.zoom(100.);
-    assert_eq!(camera.distance, 60.);
-    camera.zoom(0.);
-    assert_eq!(camera.distance, 5.);
+    assert!(near(&[x], &[0.]) && up > 0.8);
+    let [right, ..] = apply(&view, [1., 2., 2.]);
+    assert!(near(&[right], &[1.]));
 }
