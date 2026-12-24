@@ -2,5 +2,7 @@
 //! It knows nothing about a course. A scene brings the shapes, and its numbers come from the proof manifest.
 
 pub mod camera;
+pub mod light;
 pub mod math;
 pub mod mesh;
+pub mod paint;
