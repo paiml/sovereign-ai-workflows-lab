@@ -15,7 +15,7 @@ fn uniforms(text: &str) -> Vec<String> {
     let lists = code.split("uniform ").skip(1);
     let lists = lists.map(|l| l.split_once(';').unwrap().0.split_once(' ').unwrap().1);
     let names = lists.flat_map(|l| l.split(','));
-    let names = names.map(|n| n.split('[').next().unwrap().trim());
+    let names = names.map(|n| n.trim().trim_end_matches("[4]"));
     names.map(String::from).collect()
 }
 
