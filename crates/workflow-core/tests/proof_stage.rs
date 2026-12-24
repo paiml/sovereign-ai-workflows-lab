@@ -2,3 +2,5 @@
 
 #[path = "../../proof-stage/tests/math.rs"]
 mod math;
+#[path = "../../proof-stage/tests/scene.rs"]
+mod scene;
