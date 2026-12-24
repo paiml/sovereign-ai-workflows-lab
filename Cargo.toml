@@ -1,8 +1,5 @@
 [workspace]
-members = [
-    "crates/workflow-core",
-    "crates/workflow-sim-wasm",
-]
+members = ["crates/*"]
 resolver = "2"
 
 [workspace.package]
