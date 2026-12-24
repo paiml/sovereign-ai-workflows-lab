@@ -18,7 +18,7 @@ vec3 shine(vec3 n, vec3 v, vec3 l, vec3 base, vec3 light) {
   float nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3), nh = max(dot(n, h), 0.0);
   float a = max(rough * rough, 0.002), a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0, k = a * 0.5;
   vec3 f0 = mix(vec3(0.04), base, metal);
-  vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(h, v), 0.0), 5.0);
+  vec3 f = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(h, v), 0.0, 1.0), 5.0);
   float spread = a2 / (3.14159 * d * d);
   float hidden = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
   vec3 matte = (1.0 - f) * (1.0 - metal) * base / 3.14159;
