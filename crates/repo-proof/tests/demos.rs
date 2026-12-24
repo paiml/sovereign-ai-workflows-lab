@@ -22,8 +22,8 @@ MIT License
 $ echo count=12 > note
 $ cat note
 count=12
-$ echo "at=2026-01-31T12:00:00Z xa a a."
-at=<time> xa a a.
+$ echo "at=2026-01-31T12:00:00Z xa a a. b"
+at=<time> xa a a. b
 ```
 "#;
 
@@ -42,7 +42,7 @@ fn a_demo_keeps_what_it_says_and_what_it_prints() {
     assert_eq!(demo.steps[0].says, "The licence is short to name. (`MIT`)");
     let runs = &demo.steps[1].runs;
     assert_eq!(runs[1].command, "cat note");
-    assert_eq!(runs[2].printed, "at=2026-01-31T12:00:00Z xa a a.\n");
+    assert_eq!(runs[2].printed, "at=2026-01-31T12:00:00Z xa a a. b\n");
 }
 
 #[test]
