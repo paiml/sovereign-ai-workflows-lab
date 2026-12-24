@@ -10,5 +10,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
+proof-stage = { path = "../proof-stage" }
 repo-proof = { path = "../repo-proof" }
 tempfile = "3"

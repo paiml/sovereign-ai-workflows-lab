@@ -1,0 +1,7 @@
+[package]
+name = "proof-stage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A small WebGL2 stage for the simulations of the course repos"
