@@ -817,6 +817,7 @@ dependencies = [
  "repo-proof",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
