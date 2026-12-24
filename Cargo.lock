@@ -435,6 +435,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "proof-stage"
+version = "1.0.0"
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -814,6 +818,7 @@ dependencies = [
 name = "workflow-core"
 version = "1.0.0"
 dependencies = [
+ "proof-stage",
  "repo-proof",
  "serde",
  "serde_json",

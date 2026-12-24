@@ -1,0 +1,4 @@
+//! A small stage for the simulations of the course repos: WebGL2, one sun with real shadows, and a camera that turns.
+//! It knows nothing about a course. A scene brings the shapes, and its numbers come from the proof manifest.
+
+pub mod math;
