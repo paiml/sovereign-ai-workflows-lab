@@ -61,8 +61,7 @@ fn the_camera_looks_at_its_target_and_stays_above_the_floor() {
     camera.turn(100., 0.);
     assert!(near(&[camera.yaw], &[-0.2]));
     camera.turn(0., -1000.);
-    assert!(camera.eye()[1] > 2., "not under the floor");
+    assert!(near(&[camera.pitch], &[0.06]) && camera.eye()[1] > 2.);
     camera.turn(0., 9000.);
-    let [right, ..] = look_at(camera.eye(), target);
-    assert!(right.abs() > 0.9, "not over the top");
+    assert!(near(&[camera.pitch], &[1.35]));
 }

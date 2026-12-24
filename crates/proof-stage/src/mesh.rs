@@ -32,7 +32,7 @@ impl Mesh {
     }
 }
 
-/// A box of `size`. Its edges are rounded by `edge`: more than 0, and at most half of the shortest side.
+/// A box of `size`. Its edges are rounded by `edge`: at least 0.001, and at most half of the shortest side.
 pub fn cuboid(size: Vec3, edge: f32) -> Mesh {
     let mut mesh = Mesh::default();
     let half = size.map(|s| s / 2.);
