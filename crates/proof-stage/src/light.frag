@@ -4,7 +4,7 @@ precision highp sampler2DShadow;
 in vec3 at, facing;
 in vec2 uv;
 in vec4 shade;
-uniform vec3 eye, sun, color, back;
+uniform vec3 eye, sun, color, back; // sun has the length 1
 uniform float rough, metal, glow, clear;
 uniform bool isFloor, hasPicture;
 uniform sampler2D picture;
@@ -12,11 +12,11 @@ uniform sampler2DShadow dark;
 uniform vec3 lampAt[4], lampColor[4];
 out vec4 result;
 
-// How much of a light of this strength a surface sends to the eye.
+// How much of a light of this strength a surface sends to the eye. The small numbers keep it from dividing by zero.
 vec3 shine(vec3 n, vec3 v, vec3 l, vec3 base, vec3 light) {
-  vec3 h = normalize(v + l);
+  vec3 h = normalize(v + l + 1e-5 * n);
   float nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3), nh = max(dot(n, h), 0.0);
-  float a = rough * rough, a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0, k = a * 0.5;
+  float a = max(rough * rough, 0.002), a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0, k = a * 0.5;
   vec3 f0 = mix(vec3(0.04), base, metal);
   vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(h, v), 0.0), 5.0);
   float spread = a2 / (3.14159 * d * d);
@@ -55,7 +55,7 @@ void main() {
   seen += base * mix(vec3(0.035, 0.032, 0.03), vec3(0.16, 0.18, 0.22), n.y * 0.5 + 0.5) * (1.0 - 0.5 * metal);
   for (int i = 0; i < 4; i++) {
     vec3 way = lampAt[i] - at;
-    float far = dot(way, way);
+    float far = max(dot(way, way), 1e-6);
     seen += shine(n, v, way / sqrt(far), base, lampColor[i] / (1.0 + far));
   }
   seen += base * glow;

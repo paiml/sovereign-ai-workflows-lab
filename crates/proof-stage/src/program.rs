@@ -1,16 +1,8 @@
 //! The programs of the graphics card, and the picture of the shadows.
 
-use crate::math::Mat4;
+use crate::light::{NAMES, SHADOW};
 use wasm_bindgen::JsValue;
 use web_sys::{WebGl2RenderingContext as Gl, WebGlFramebuffer, WebGlProgram, WebGlUniformLocation};
-
-/// The text of the two programs: one for each corner, one for each pixel.
-pub const CORNER: &str = include_str!("light.vert");
-pub const PIXEL: &str = include_str!("light.frag");
-/// Every number that the two take.
-const NAMES: &str = "model view sunView eye sun back color rough metal glow clear isFloor hasPicture dark lampAt lampColor";
-/// The picture of the shadows has this many points on each side.
-pub const SHADOW: i32 = 2048;
 
 /// A program of the graphics card, and the places where it takes its numbers.
 pub struct Program {
@@ -31,10 +23,6 @@ impl Program {
     pub fn place(&self, name: &str) -> Option<&WebGlUniformLocation> {
         let found = self.places.iter().find(|(n, _)| *n == name);
         found.and_then(|(_, place)| place.as_ref())
-    }
-
-    pub fn matrix(&self, gl: &Gl, name: &str, value: &Mat4) {
-        gl.uniform_matrix4fv_with_f32_array(self.place(name), false, value);
     }
 }
 
@@ -80,6 +68,7 @@ pub fn dark_picture(gl: &Gl) -> Result<WebGlFramebuffer, JsValue> {
         Some(&depth),
         0,
     );
+    gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
     gl.active_texture(Gl::TEXTURE0);
     Ok(buffer)
 }
