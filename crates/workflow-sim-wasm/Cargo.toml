@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 aprender-present-lib = { git = "https://github.com/paiml/aprender", rev = "00bf0d95324fa5451608b5e91e9b27c5ef781235", default-features = false }
 js-sys = "0.3"
+proof-stage = { path = "../proof-stage" } # not used yet: the gate builds this crate for the browser, so it builds the stage too
 presentar-core = { package = "aprender-present-core", git = "https://github.com/paiml/aprender", rev = "00bf0d95324fa5451608b5e91e9b27c5ef781235" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

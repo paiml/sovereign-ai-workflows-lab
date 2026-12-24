@@ -4,3 +4,5 @@
 pub mod camera;
 pub mod math;
 pub mod mesh;
+#[cfg(target_arch = "wasm32")]
+pub mod program;

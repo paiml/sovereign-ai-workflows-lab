@@ -437,6 +437,10 @@ dependencies = [
 [[package]]
 name = "proof-stage"
 version = "1.0.0"
+dependencies = [
+ "wasm-bindgen",
+ "web-sys",
+]
 
 [[package]]
 name = "quote"
@@ -832,6 +836,7 @@ dependencies = [
  "aprender-present-core",
  "aprender-present-lib",
  "js-sys",
+ "proof-stage",
  "serde",
  "serde_json",
  "wasm-bindgen",
