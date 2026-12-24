@@ -26,16 +26,8 @@ fn each_command_has_its_own_output_and_exit_code() {
     check(&[
         ("head -n 1 LICENSE", "MIT License\n", 0),
         ("echo it > note; printf '\\n\\nno end'", "\n\nno end", 0),
-        (
-            "cat note; echo no >&2; echo yes; exit 3",
-            "it\nno\nyes\n",
-            3,
-        ),
-        (
-            "ls -A ..; ls -A ~; (sleep 0.1; echo late) &",
-            "home\nrepo\nlate\n",
-            0,
-        ),
+        ("cat note; echo no >&2; echo a; exit 3", "it\nno\na\n", 3),
+        ("ls ..; ls -A ~; (sleep .1; echo z) &", "home\nrepo\nz\n", 0),
     ]);
 }
 
