@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "crates/repo-proof",
     "crates/workflow-core",
     "crates/workflow-sim-wasm",
 ]
