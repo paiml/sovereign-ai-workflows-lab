@@ -69,7 +69,8 @@ fn a_file_with_one_fault_is_refused() {
         assert!(said.contains(why), "{to:?} was refused, but for: {said}");
     }
     assert!(form(&format!("{GOOD}\n")).unwrap_err().contains(step));
-    assert!(form(&intro("No steps", "HEAD")).unwrap_err().contains(head));
+    let no_steps = intro("No steps", "HEAD") + "\n";
+    assert!(form(&no_steps).unwrap_err().contains(head));
     assert!(form("").unwrap_err().contains(head));
 }
 
