@@ -64,4 +64,10 @@ fn the_camera_looks_at_its_target_and_stays_above_the_floor() {
     assert!(near(&[camera.pitch], &[0.06]) && camera.eye()[1] > 2.);
     camera.turn(0., 9000.);
     assert!(near(&[camera.pitch], &[1.35]));
+    camera.zoom(2.);
+    assert_eq!(camera.distance, 20.);
+    camera.zoom(100.);
+    assert_eq!(camera.distance, 60.);
+    camera.zoom(0.);
+    assert_eq!(camera.distance, 5.);
 }

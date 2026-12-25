@@ -1,6 +1,7 @@
 //! The programs of the graphics card, and the picture of the shadows.
 
 use crate::light::{NAMES, SHADOW};
+use crate::math::Mat4;
 use wasm_bindgen::JsValue;
 use web_sys::{WebGl2RenderingContext as Gl, WebGlFramebuffer, WebGlProgram, WebGlUniformLocation};
 
@@ -23,6 +24,10 @@ impl Program {
     pub fn place(&self, name: &str) -> Option<&WebGlUniformLocation> {
         let found = self.places.iter().find(|(n, _)| *n == name);
         found.and_then(|(_, place)| place.as_ref())
+    }
+
+    pub fn matrix(&self, gl: &Gl, name: &str, value: &Mat4) {
+        gl.uniform_matrix4fv_with_f32_array(self.place(name), false, value);
     }
 }
 

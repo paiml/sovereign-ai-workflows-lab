@@ -2,8 +2,9 @@
 
 use proof_stage::light::{CORNER, NAMES, PIXEL, SHADOW};
 
-/// The text without what stands behind `//`, and with one space between the words.
+/// The text without its comments, and with one space between the words. A comment with `/*` is not allowed.
 fn code(text: &str) -> String {
+    assert!(!text.contains("/*"));
     let lines = text.lines().map(|l| l.split("//").next().unwrap());
     let words: Vec<&str> = lines.flat_map(str::split_whitespace).collect();
     words.join(" ")
@@ -23,6 +24,7 @@ fn uniforms(text: &str) -> Vec<String> {
 fn the_list_holds_every_name_that_the_programs_take() {
     let more = "uniform mat4 a; uniform\tfloat b[4],\n c;\n  uniform int d; // uniform int e;";
     assert_eq!(uniforms(more), ["a", "b", "c", "d"]);
+    assert_eq!(uniforms("uniform float b[3];"), ["b[3]"], "another size");
     assert_eq!(
         [uniforms(CORNER), uniforms(PIXEL)].concat().join(" "),
         NAMES
