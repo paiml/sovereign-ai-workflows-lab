@@ -10,3 +10,4 @@ pub mod mesh;
 pub mod paint;
 #[cfg(target_arch = "wasm32")]
 pub mod program;
+pub mod record;

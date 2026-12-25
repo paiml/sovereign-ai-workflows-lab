@@ -4,5 +4,7 @@
 mod light;
 #[path = "../../proof-stage/tests/math.rs"]
 mod math;
+#[path = "../../proof-stage/tests/record.rs"]
+mod record;
 #[path = "../../proof-stage/tests/scene.rs"]
 mod scene;
