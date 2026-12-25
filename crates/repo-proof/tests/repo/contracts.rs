@@ -86,31 +86,18 @@ fn a_test_does_not_find_the_fault_of_another_test() {
     );
     let place = Place::new();
     place.tool("pv", "echo Contract is valid");
-    place.file(
-        "contracts/a.yaml",
-        &with_test(&format!("{FAULT} echo 1 passed")),
-    );
-    place.file(
-        "contracts/b.yaml",
-        &json!({"falsification_tests": [one, two, test("C", "echo 1 failed;")]}).to_string(),
-    );
+    let good = with_test(&format!("{FAULT} echo 1 passed"));
+    place.file("contracts/a.yaml", &good);
+    let bad = json!({"falsification_tests": [one, two, test("C", "echo 1 failed;")]});
+    place.file("contracts/b.yaml", &bad.to_string());
     let found = place.look(contracts);
     assert_eq!(found.detail[0]["result"], "PASS");
     let bad = &found.detail[1];
-    assert_eq!(
-        (&bad["result"], &bad["faults"]),
-        (&json!("FAIL"), &json!({"planted": 2, "refused": 2}))
-    );
-    let row = |n: usize| {
-        (
-            bad["tests"][n]["result"] == "FAIL",
-            bad["tests"][n]["ran"].as_u64(),
-        )
-    };
-    assert_eq!(
-        [0, 1, 2].map(row),
-        [(true, Some(3)), (true, Some(3)), (true, Some(4))]
-    );
+    assert_eq!(bad["result"], "FAIL");
+    assert_eq!(bad["faults"], json!({"planted": 2, "refused": 2}));
+    let row = |n: usize| json!([bad["tests"][n]["result"], bad["tests"][n]["ran"]]);
+    let rows = [json!(["FAIL", 3]), json!(["FAIL", 3]), json!(["FAIL", 4])];
+    assert_eq!([0, 1, 2].map(row), rows);
     assert_eq!(found.failed.len(), 3, "{:?}", found.failed);
 }
 
