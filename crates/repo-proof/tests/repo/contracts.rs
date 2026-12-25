@@ -117,4 +117,6 @@ fn what_was_not_counted_has_no_number() {
     let row = &check(valid, &with_test("true")).2[0];
     assert_eq!(row["tests"][0]["ran"], Value::Null, "{row}");
     assert_eq!(row["faults"], json!({"planted": 0, "refused": 0}));
+    let huge = with_test("echo '18446744073709551615 passed; 1 failed'");
+    assert_eq!(check(valid, &huge).2[0]["tests"][0]["ran"], Value::Null);
 }

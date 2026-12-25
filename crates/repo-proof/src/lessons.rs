@@ -6,8 +6,8 @@ use crate::found::Found;
 use crate::shell::Run;
 use serde_json::{json, Value};
 
-/// Run each `.md` file of the folder `demos` that git knows, but not its `README.md`. `link` is the address of the
-/// files of the commit, so the reader sees the demo that ran, also when `main` has a later one.
+/// Run each `.md` file of the folder `demos` that git knows, but not its `README.md`. The text of a demo is read as the
+/// commit `HEAD` has it, and `link` is the address of the files of that commit: the reader sees the demo that ran.
 /// A demo that does not print what is recorded is red, with the reason, and its row holds no steps.
 pub fn lessons(repo: &Repo, link: &str) -> Found {
     let files = match repo.files(&[":(glob)demos/*.md", ":!demos/README.md"]) {
@@ -18,7 +18,7 @@ pub fn lessons(repo: &Repo, link: &str) -> Found {
     for path in &files {
         let id = path.strip_prefix("demos/").unwrap_or(path);
         let id = id.strip_suffix(".md").unwrap_or(id);
-        let link = format!("{link}/{path}");
+        let link = format!("{link}/{}", in_address(path));
         let mut row =
             json!({"id": id, "kind": "terminal", "path": path, "github_url": link, "title": id});
         match run(repo, path) {
@@ -38,10 +38,23 @@ pub fn lessons(repo: &Repo, link: &str) -> Found {
     Found::from(json!(rows), failed)
 }
 
+/// A path in an address: there `#`, `?`, `%` and a space are not parts of a name unless they are written as numbers.
+fn in_address(path: &str) -> String {
+    let plain = |b: u8| b.is_ascii_alphanumeric() || b"-._~/".contains(&b);
+    let one = |b| match plain(b) {
+        true => char::from(b).to_string(),
+        false => format!("%{b:02X}"),
+    };
+    path.bytes().map(one).collect()
+}
+
 fn run(repo: &Repo, path: &str) -> Result<Demo, String> {
-    let text = std::fs::read_to_string(repo.dir.join(path)).map_err(|e| e.to_string())?;
-    let demo = play(repo.dir, &text)?;
-    demo.compare(&text)?;
+    let kept = repo.ask(&["git", "show", &format!("HEAD:./{path}")])?;
+    if !kept.good {
+        return Err(format!("git: {}", kept.last()));
+    }
+    let demo = play(repo.dir, &kept.out)?;
+    demo.compare(&kept.out)?;
     Ok(demo)
 }
 

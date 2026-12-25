@@ -38,14 +38,23 @@ fn a_demo_that_prints_something_else_is_red() {
         "github_url": "https://x/blob/abc/demos/l01.md", "title": "Lesson 1", "steps": steps});
     assert_eq!(row, expected);
 
+    // What is not in the commit is not the demo of the link.
+    place.file("demos/l01.md", &demo("a word").replace("Lesson 1", "Later"));
+    assert_eq!(look().detail[0]["title"], "Lesson 1");
     place.file("demos/l02.md", &demo("another word"));
+    let why = look().failed;
+    assert!(why[0].starts_with("demos/l02.md: git: "), "{why:?}");
+
+    place.file("demos/m #?%.md", &demo("a word")).commit();
     let red = look();
     assert_eq!((red.word(), red.failed.len()), ("FAIL", 1));
     assert!(
-        red.failed[0].starts_with("demos/l02.md: "),
+        red.failed[0].starts_with("demos/l02.md: ") && red.failed[0].contains("another word"),
         "{:?}",
         red.failed
     );
+    let link = "https://x/blob/abc/demos/m%20%23%3F%25.md";
+    assert_eq!(red.detail[2]["github_url"], link);
     let row = &red.detail[1];
     assert_eq!(
         (&row["id"], &row["result"]),

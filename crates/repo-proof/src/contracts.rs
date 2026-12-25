@@ -44,7 +44,7 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
                 ..Answer::default()
             });
         let (passed, failed) = answer.tests().unwrap_or((0, 0));
-        let ran = answer.tests().map(|(passed, failed)| passed + failed);
+        let ran = answer.tests().and_then(|(p, f)| p.checked_add(f)); // two numbers that are too big: not counted
         let named = |words| {
             let names = answer.out.lines().filter_map(|l| l.split_once(words));
             let mut names: Vec<&str> = names.map(|(_, name)| name).collect();
