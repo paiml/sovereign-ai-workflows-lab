@@ -51,5 +51,9 @@ fn what_is_missing_is_not_filled_in() {
     }
     let no_time = json!({"run": "ls", "printed": "a\n"});
     assert!(why("b", "/demos/1/steps/0/runs/0", no_time).contains("missing field `ms`"));
+    let mut no_commit = manifest();
+    no_commit.as_object_mut().unwrap().remove("commit");
+    let why = record(&no_commit.to_string(), "b").unwrap_err();
+    assert!(why.contains("missing field `commit`"));
     assert!(record("no json", "b").is_err());
 }
