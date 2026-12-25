@@ -12,6 +12,9 @@ const FAULT: &str = "echo 'fault planted: x'; echo 'fault refused: x';";
 fn check(pv: &str, contract: &str) -> (&'static str, String, serde_json::Value) {
     let place = Place::new();
     place.tool("pv", pv).file("contracts/a.yaml", contract);
+    place
+        .file("b.yaml", "not a contract")
+        .file("contracts/README.md", "");
     let found = place.look(contracts);
     let why = [&found.failed[..], &found.unknown[..]].concat().join("; ");
     (found.word(), why, found.detail)
@@ -94,6 +97,14 @@ fn a_contract_that_does_not_hold_is_red() {
         );
         assert!(said.contains(why), "{contract}: {said}");
     }
+}
+
+#[test]
+fn a_red_test_is_named_and_counted() {
+    let run = with_test(&format!("{FAULT} echo '1 passed; 2 failed'"));
+    let (_, _, detail) = check("echo Contract is valid", &run);
+    let test = &detail[0]["tests"][0];
+    assert_eq!((&test["result"], &test["ran"]), (&json!("FAIL"), &json!(3)));
 }
 
 #[test]

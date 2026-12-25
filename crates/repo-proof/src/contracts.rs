@@ -50,7 +50,7 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
         }
         for (names, words) in faults.iter_mut().zip(WORDS) {
             let said = answer.out.lines().filter_map(|l| l.split_once(words));
-            names.extend(said.map(|(_, name)| format!("{id} {name}")));
+            names.extend(said.map(|(_, name)| name.to_string()));
         }
         let result = if good { "PASS" } else { "FAIL" };
         tests.push(json!({"id": id, "test": command, "result": result, "ran": passed + failed}));
