@@ -19,7 +19,7 @@ pub fn contracts(repo: &Repo) -> Found {
     Found::from(json!(rows), why.concat())
 }
 
-/// One contract: its row for the page, and the reasons why it is red.
+/// One contract: its row for the page, and the reasons why it is red. What was not counted is `null` in the row.
 fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
     let mut why = vec![];
     let answer = repo.ask(&["pv", "validate", path]);
@@ -34,7 +34,8 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
         Value::Null
     });
     let (mut tests, mut faults) = (vec![], [0, 0]);
-    for test in read["falsification_tests"].as_array().into_iter().flatten() {
+    let list = read["falsification_tests"].as_array();
+    for test in list.into_iter().flatten() {
         let [id, command] = ["id", "test"].map(|name| test[name].as_str().unwrap_or(""));
         let answer = repo
             .ask(&["sh", "-c", command])
@@ -43,6 +44,7 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
                 ..Answer::default()
             });
         let (passed, failed) = answer.tests().unwrap_or((0, 0));
+        let ran = answer.tests().map(|(passed, failed)| passed + failed);
         let named = |words| {
             let names = answer.out.lines().filter_map(|l| l.split_once(words));
             let mut names: Vec<&str> = names.map(|(_, name)| name).collect();
@@ -57,7 +59,7 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
         }
         faults = [faults[0] + put.len(), faults[1] + found.len()];
         let result = if good { "PASS" } else { "FAIL" };
-        tests.push(json!({"id": id, "test": command, "result": result, "ran": passed + failed}));
+        tests.push(json!({"id": id, "test": command, "result": result, "ran": ran}));
     }
     let [planted, refused] = faults;
     if planted == 0 {
@@ -65,6 +67,7 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
     }
     let result = if why.is_empty() { "PASS" } else { "FAIL" };
     let faults = json!({"planted": planted, "refused": refused});
+    let [tests, faults] = [json!(tests), faults].map(|counted| list.map(|_| counted));
     let row =
         json!({"path": path, "valid": valid, "result": result, "tests": tests, "faults": faults});
     let why = why.iter().map(|w| format!("{path}: {w}"));

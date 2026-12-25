@@ -3,6 +3,7 @@
 use std::io::{pipe, Error, Read, Result};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::Instant;
 
 /// One command that ran: what it printed (output and errors in one text), and its exit code.
 #[derive(Debug, Clone, PartialEq)]
@@ -10,6 +11,7 @@ pub struct Run {
     pub command: String,
     pub printed: String,
     pub exit: i32,
+    pub ms: f64,
 }
 
 /// Run `commands` one after the other in a new copy of `repo`, at the lesson tag `at`, or at `HEAD`.
@@ -57,7 +59,7 @@ pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
     git("checkout -q", &[&version])?;
     let one = |command: &String| {
         let fail = |why: String| Error::other(format!("`{command}`: {why}"));
-        let mut bytes = Vec::new();
+        let (start, mut bytes) = (Instant::now(), Vec::new());
         let (mut output, input) = pipe()?;
         let mut shell = clean("sh");
         shell.args(["-c", command]);
@@ -70,6 +72,7 @@ pub fn run(repo: &Path, at: &str, commands: &[String]) -> Result<Vec<Run>> {
             command: command.clone(),
             printed: String::from_utf8(bytes).map_err(|e| fail(e.to_string()))?,
             exit: exit.ok_or(fail("a signal stopped the shell".into()))?,
+            ms: start.elapsed().as_secs_f64() * 1000.0,
         })
     };
     commands.iter().map(one).collect()

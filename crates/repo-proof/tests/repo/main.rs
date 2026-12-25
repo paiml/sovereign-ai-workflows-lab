@@ -5,4 +5,5 @@ mod ask;
 mod cli;
 mod comply;
 mod contracts;
+mod lessons;
 mod place;

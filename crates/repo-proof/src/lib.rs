@@ -8,6 +8,7 @@ pub mod demos;
 pub mod form;
 pub mod found;
 pub mod html;
+pub mod lessons;
 pub mod page;
 pub mod parts;
 pub mod shell;
