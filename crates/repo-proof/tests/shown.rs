@@ -17,7 +17,9 @@ fn a_claim_stands_there_as_whole_words() {
         ("7,8,9", "7,8,9"),
         ("xa a a", "a a"),
         ("é 1 é", "1"),
-        ("x <time> y", "x"),
+        ("--since <time>", "--since <time>"),
+        ("on branch 'main'", "main"),
+        ("1/3 tests", "3 tests"),
         (TIME, "at"),
     ] {
         assert!(shows(printed, claim), "{claim:?} is in {printed:?}");
@@ -35,7 +37,9 @@ fn a_claim_stands_there_as_whole_words() {
         ("a-b", "a"),
         ("a_b", "b"),
         ("1é", "1"),
-        ("one\ntwo", "one two"),
+        ("one\ntwo", "one\ntwo"),
+        ("you can't", "you can"),
+        ("it’s", "s"),
         (TIME, "34"),
         (TIME, "2026"),
         (TIME, "time"),
@@ -55,6 +59,7 @@ fn only_a_whole_time_is_hidden() {
         "2026-01-31",
         "2026-01-31T12:00:00",
         "2026-01-31 12:00:00Z",
+        "2026-01031T12:00:00Z",
         "ééééééééééé",
     ] {
         assert_eq!(hide_times(text), text);
