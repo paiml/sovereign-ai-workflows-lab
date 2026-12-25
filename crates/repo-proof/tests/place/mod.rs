@@ -1,0 +1,38 @@
+//! A new folder, and in it a folder `bin` with the tools of the test: small scripts that print what the test says.
+
+use repo_proof::ask::{Repo, NOT_FOR_TOOLS};
+use std::process::Command;
+use tempfile::TempDir;
+
+pub struct Place(TempDir);
+
+impl Place {
+    pub fn new() -> Place {
+        let place = Place(tempfile::tempdir().unwrap());
+        place.run("mkdir bin", &[]);
+        place
+    }
+
+    /// Another program writes the files: one that this program writes can be busy when it is started.
+    fn run(&self, script: &str, words: &[&str]) -> &Place {
+        let mut shell = Command::new("sh");
+        for name in NOT_FOR_TOOLS {
+            shell.env_remove(name);
+        }
+        shell.args(["-ec", script, "sh"]).args(words);
+        assert!(shell.current_dir(&self.0).status().unwrap().success());
+        self
+    }
+
+    /// The tool `name` runs `script`.
+    pub fn tool(&self, name: &str, script: &str) -> &Place {
+        let write = r#"printf '#!/bin/sh\n%s\n' "$2" > "bin/$1"; chmod +x "bin/$1""#;
+        self.run(write, &[name, script])
+    }
+
+    pub fn look<T>(&self, check: impl Fn(&Repo) -> T) -> T {
+        let dir = self.0.path();
+        let path = format!("{}/bin:/usr/bin:/bin", dir.display());
+        check(&Repo { dir, path: &path })
+    }
+}
