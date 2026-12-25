@@ -38,7 +38,7 @@ fn each_file_of_the_folder_is_run_and_compared() {
     assert_eq!(update().unwrap(), "3 demos are written again");
     assert_eq!(demos().unwrap(), "3 demos print what is recorded");
 
-    let not_shown = demo("MIT License").replace("(`MIT`)", "(`GPL`)");
+    let not_shown = demo("MIT").replace("(`MIT`)", "(`GPL`)");
     let refused = [("demos/d.md", "# no steps\n"), ("demos/e.md", &not_shown)];
     for (name, text) in refused {
         place.file(name, text);
