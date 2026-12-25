@@ -2,6 +2,7 @@
 //! It knows nothing about a course. A scene brings the shapes, and its numbers come from the proof manifest.
 
 pub mod camera;
+pub mod drag;
 #[cfg(target_arch = "wasm32")]
 mod draw;
 #[cfg(target_arch = "wasm32")]

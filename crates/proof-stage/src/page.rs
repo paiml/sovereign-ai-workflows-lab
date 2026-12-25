@@ -1,8 +1,9 @@
 //! The page around the stage: panels, buttons, the pointer, the keys, and the clock.
 
 use crate::camera::Camera;
+use crate::drag::Drag;
 use crate::gl::Stage;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -36,13 +37,8 @@ pub fn on<E: JsCast + 'static>(
     let act = Closure::<dyn Fn(web_sys::Event)>::new(move |event: web_sys::Event| {
         act(event.unchecked_into());
     });
-    let listener = act.as_ref().unchecked_ref();
-    if target
-        .add_event_listener_with_callback(name, listener)
-        .is_ok()
-    {
-        act.forget();
-    }
+    let _ = target.add_event_listener_with_callback(name, act.as_ref().unchecked_ref());
+    act.forget();
 }
 
 /// A button. It works by mouse, touch and keyboard, because the browser makes it.
@@ -71,30 +67,34 @@ pub async fn fetch_text(name: &str) -> Result<String, JsValue> {
     text.as_string().ok_or_else(|| "not a text".into())
 }
 
-/// The camera follows the pointer, the arrow keys, and `+` and `-`. A finger that moves up or down still scrolls the page.
+/// The camera follows a drag, the arrow keys (up moves it up), and `+` and `-`. A finger that moves up or down still
+/// scrolls the page, and two fingers still make it bigger.
 pub fn steer(canvas: &HtmlCanvasElement, camera: Rc<RefCell<Camera>>) -> Result<(), JsValue> {
     canvas.set_attribute("tabindex", "0")?;
-    canvas.style().set_property("touch-action", "pan-y")?;
-    let from: Rc<Cell<Option<(i32, i32)>>> = Rc::default();
-    let (start, view) = (from.clone(), canvas.clone());
+    let style = canvas.style();
+    style.set_property("touch-action", "pan-y pinch-zoom")?;
+    let drag: Rc<RefCell<Drag>> = Rc::default();
+    let (start, view) = (drag.clone(), canvas.clone());
     on(canvas, "pointerdown", move |e: PointerEvent| {
-        if !e.is_primary() || e.button() != 0 {
-            return;
+        if e.button() == 0 {
+            let at = [e.client_x(), e.client_y()];
+            start.borrow_mut().begin(e.pointer_id(), at);
+            let _ = view.set_pointer_capture(e.pointer_id());
         }
-        start.set(Some((e.client_x(), e.client_y())));
-        let _ = view.set_pointer_capture(e.pointer_id());
     });
-    let (start, turned) = (from.clone(), camera.clone());
+    let (going, turned) = (drag.clone(), camera.clone());
     on(canvas, "pointermove", move |e: PointerEvent| {
-        if let Some((x, y)) = start.get().filter(|_| e.is_primary()) {
-            let (dx, dy) = (e.client_x() - x, e.client_y() - y);
-            turned.borrow_mut().turn(dx as f32, dy as f32);
-            start.set(Some((e.client_x(), e.client_y())));
+        let (at, down) = ([e.client_x(), e.client_y()], e.buttons() & 1 == 1);
+        let way = going.borrow_mut().go(e.pointer_id(), at, down);
+        if let Some([x, y]) = way {
+            turned.borrow_mut().turn(x, y);
         }
     });
-    for end in ["pointerup", "pointercancel"] {
-        let start = from.clone();
-        on(canvas, end, move |_: PointerEvent| start.set(None));
+    for name in ["pointerup", "pointercancel", "lostpointercapture"] {
+        let end = drag.clone();
+        on(canvas, name, move |e: PointerEvent| {
+            end.borrow_mut().end(e.pointer_id())
+        });
     }
     on(canvas, "keydown", move |e: KeyboardEvent| {
         if e.ctrl_key() || e.alt_key() || e.meta_key() {
