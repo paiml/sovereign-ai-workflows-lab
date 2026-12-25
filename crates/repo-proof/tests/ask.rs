@@ -77,7 +77,8 @@ fn passed_and_failed_tests_are_counted() {
         ("0 passed; 1 failed\nerror: test failed", Some((0, 1))),
         ("3 passed; 1/2 failed", None),
         ("1 passed, 18446744073709551615 failed, 1 failed", None),
-        ("1 failed", None),
+        ("== 1 failed in 0.03s ==", Some((0, 1))),
+        ("all passed", None),
         ("", None),
     ] {
         let out = out.into();

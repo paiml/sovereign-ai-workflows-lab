@@ -28,6 +28,10 @@ pub struct Answer {
     pub err: String,
 }
 
+fn add(numbers: Vec<u64>) -> Option<u64> {
+    numbers.into_iter().try_fold(0, u64::checked_add)
+}
+
 impl Answer {
     /// The last line that is not empty, from the errors when there are some: most tools give the reason there.
     pub fn last(&self) -> &str {
@@ -57,14 +61,15 @@ impl Answer {
     pub fn sum(&self, words: &str) -> Option<u64> {
         let numbers = self.numbers(words)?;
         numbers.first()?;
-        numbers.into_iter().try_fold(0, u64::checked_add)
+        add(numbers)
     }
 
-    /// How many tests passed, and how many failed. None when nothing counted the tests, or when a number cannot be read.
-    /// Some tools name the failed tests only when there are some.
+    /// How many tests passed, and how many failed. A tool may leave out a word when its number is 0. None when nothing
+    /// counted the tests, or when a number cannot be read.
     pub fn tests(&self) -> Option<(u64, u64)> {
-        let mut failed = self.numbers(" failed")?.into_iter();
-        Some((self.sum(" passed")?, failed.try_fold(0, u64::checked_add)?))
+        let [passed, failed] = [self.numbers(" passed")?, self.numbers(" failed")?];
+        passed.first().or(failed.first())?;
+        Some((add(passed)?, add(failed)?))
     }
 }
 

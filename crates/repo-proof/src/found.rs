@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub detail: Value,
     pub failed: Vec<String>,
@@ -13,8 +13,9 @@ impl Found {
     /// The check gave no answer that this tool can read, and `why`.
     pub fn unknown(why: String) -> Found {
         Found {
+            detail: Value::Null,
+            failed: vec![],
             unknown: vec![why],
-            ..Found::default()
         }
     }
 
@@ -27,7 +28,7 @@ impl Found {
         }
     }
 
-    /// The one word for the page.
+    /// The one word for the page. What is not known comes first, also when something else failed.
     pub fn word(&self) -> &'static str {
         match (self.unknown.is_empty(), self.failed.is_empty()) {
             (false, _) => "not measured",
