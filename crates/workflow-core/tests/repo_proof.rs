@@ -1,4 +1,6 @@
 //! The gate of this repo runs the tests of `workflow-core`. This file adds the tests of `repo-proof` to them.
+//! Some of them share the module `place`, because each also runs alone in its own crate.
+#![allow(clippy::duplicate_mod)]
 
 #[path = "../../repo-proof/tests/ask.rs"]
 mod ask;
