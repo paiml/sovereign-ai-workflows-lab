@@ -38,18 +38,26 @@ pub fn scripts(repo: &Repo) -> Found {
     lint().unwrap_or_else(Found::unknown)
 }
 
-/// Is everything that is measured also in the commit?
+/// Is everything that is measured also in the commit? Only a `.gitignore` of the repo can hide a new file here; the
+/// settings of the machine cannot.
 pub fn clean(repo: &Repo) -> Found {
-    let words = ["git", "status", "--porcelain", "--untracked-files=normal"];
-    match repo.ask(&words) {
-        Ok(answer) if answer.good => {
-            let files = answer
-                .out
-                .lines()
-                .map(|l| format!("not in the commit: {l}"));
-            Found::from(Value::Null, files.collect())
+    let look = |words: &[&str]| match repo.ask(words) {
+        Ok(answer) if answer.good => Ok(answer.out),
+        Ok(answer) => Err(format!("git: {}", answer.last())),
+        Err(why) => Err(why),
+    };
+    let changed = look(&["git", "status", "--porcelain", "--untracked-files=no"]);
+    let new = [
+        "git",
+        "ls-files",
+        "--others",
+        "--exclude-per-directory=.gitignore",
+    ];
+    match changed.and_then(|files| Ok(files + &look(&new)?)) {
+        Ok(files) => {
+            let named = files.lines().map(|l| format!("not in the commit: {l}"));
+            Found::from(Value::Null, named.collect())
         }
-        Ok(answer) => Found::unknown(format!("git: {}", answer.last())),
         Err(why) => Found::unknown(why),
     }
 }

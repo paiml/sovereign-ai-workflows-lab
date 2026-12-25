@@ -62,9 +62,15 @@ fn every_script_is_checked() {
 fn a_change_that_is_not_in_the_commit_is_named() {
     let place = Place::new();
     assert_eq!(place.look(checks::clean).word(), "PASS");
-    place.file("a.txt", "").tool("tool", "");
-    let two = ["not in the commit: A  a.txt", "not in the commit: ?? bin/"];
-    assert_eq!(place.look(checks::clean).failed, two);
+    place
+        .file(".gitignore", "target\n")
+        .file("b.txt", "")
+        .commit();
+    place.late("target", "").late(".git/info/exclude", "bin\n");
+    assert_eq!(place.look(checks::clean).word(), "PASS");
+    place.file("a.txt", "").late("b.txt", "b").tool("tool", "");
+    let named = ["A  a.txt", " M b.txt", "bin/tool"].map(|f| format!("not in the commit: {f}"));
+    assert_eq!(place.look(checks::clean).failed, named);
     place.tool("git", "exit 1");
     assert_eq!(place.look(checks::clean).word(), "not measured");
 }

@@ -30,6 +30,12 @@ impl Place {
         self.run(script, &[name, text])
     }
 
+    /// Write a file that git does not know, later than all others.
+    pub fn late(&self, name: &str, text: &str) -> &Place {
+        let script = r#"sleep 0.02; mkdir -p "$(dirname "$1")"; printf %s "$2" > "$1""#;
+        self.run(script, &[name, text])
+    }
+
     /// Put all files that git knows into a commit.
     pub fn commit(&self) -> &Place {
         let who = "git -c user.name=a -c user.email=a@example.com";
