@@ -1,5 +1,6 @@
 //! Runs the demos of a course repo in a new copy. What did not run is not green.
 
+pub mod about;
 pub mod ask;
 pub mod cli;
 pub mod comply;
