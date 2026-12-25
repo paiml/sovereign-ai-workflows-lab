@@ -1,8 +1,6 @@
 //! A tool answers, answers badly, or does not answer.
-#![cfg(unix)]
 
-mod place;
-use place::Place;
+use super::place::Place;
 use repo_proof::ask::{Answer, NOT_FOR_TOOLS};
 use std::process::Command;
 
