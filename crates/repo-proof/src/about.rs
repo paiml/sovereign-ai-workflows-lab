@@ -31,8 +31,9 @@ impl About {
     }
 }
 
-/// The file is a map of texts, but `cannot_pass` is a map of its own. A serde error has no place, and serde takes a
-/// list for a map of known words: so the shape is looked at first.
+/// The file is a map of texts, but `cannot_pass` is a map of its own. A serde error has no place: so the shape is
+/// looked at first. A YAML tag is no part of that shape. Serde drops it, and then `!x a` and `a` are one name, and
+/// the second value takes the place of the first without a word.
 fn shape(file: &Value) -> Result<(), String> {
     for (word, value) in map(file, "the file")? {
         if word != "cannot_pass" {
@@ -48,18 +49,20 @@ fn shape(file: &Value) -> Result<(), String> {
 
 /// The names and values of a map.
 fn map<'a>(value: &'a Value, place: &str) -> Result<Vec<(&'a str, &'a Value)>, String> {
-    let map = value
-        .as_mapping()
-        .ok_or_else(|| format!("{place} is no map"))?;
-    let nameless = || format!("{place} has a name that is no text");
-    let named = map.iter().map(|(name, v)| {
-        let name = name.as_str().ok_or_else(nameless)?;
-        Ok((name, v))
+    // `as_mapping` and `as_str` look through a tag, so the kind of the value itself is asked for.
+    let Value::Mapping(map) = value else {
+        return Err(format!("{place} is no map"));
+    };
+    let named = map.iter().map(|(name, v)| match name {
+        Value::String(name) => Ok((name.as_str(), v)),
+        _ => Err(format!("{place} has a name that is no text")),
     });
     named.collect()
 }
 
 fn text(value: &Value, place: &str) -> Result<(), String> {
-    let text = value.as_str().map(drop);
-    text.ok_or_else(|| format!("{place} is no text"))
+    match value {
+        Value::String(_) => Ok(()),
+        _ => Err(format!("{place} is no text")),
+    }
 }

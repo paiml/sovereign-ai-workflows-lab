@@ -32,6 +32,14 @@ fn each_word_is_there_once_and_has_its_shape() {
             "cannot_pass:\n  CB-1: Twice.\n",
             "with key \"CB-1\"",
         ),
+        // Serde drops a tag: then this is `CB-1` twice, and one reason is lost.
+        (
+            "cannot_pass:\n",
+            "cannot_pass:\n  !x CB-1: Twice.\n",
+            "cannot_pass has a name that is no text",
+        ),
+        ("cannot_pass:", "cannot_pass: !x", "cannot_pass is no map"),
+        ("A Course", "!x A Course", "title is no text"),
     ] {
         let bad = ABOUT.replacen(old, new, 1);
         assert_ne!(bad, ABOUT, "{old}");
@@ -41,7 +49,7 @@ fn each_word_is_there_once_and_has_its_shape() {
             "{new}: {said}"
         );
     }
-    // A list of the words in their order would be read by serde.
+    // Also a list of the words in their order is no map.
     for other in ["", "paiml/x", "[paiml/x, t, d, c, f, {}]"] {
         assert_eq!(
             About::read(other).unwrap_err(),
