@@ -35,6 +35,39 @@ impl Answer {
         let mut lines = lines.map(str::trim).filter(|l| !l.is_empty());
         lines.next().unwrap_or("it said nothing")
     }
+
+    /// The whole numbers that stand before `words`, as in `3 passed`. `all passed` has no number and is left out. None when
+    /// one is not a whole number by itself: `0/3 passed`, `1.5 passed`.
+    fn numbers(&self, words: &str) -> Option<Vec<u64>> {
+        let mut numbers = vec![];
+        for text in [&self.out, &self.err] {
+            for (i, _) in text.match_indices(words) {
+                let before = text[..i].trim_end_matches(|c: char| c.is_ascii_digit());
+                if before.len() == i {
+                    continue;
+                }
+                let alone = before.is_empty() || before.ends_with([' ', '\t', '\n', '(']);
+                numbers.push(text[before.len()..i].parse().ok().filter(|_| alone)?);
+            }
+        }
+        Some(numbers)
+    }
+
+    /// The sum of these numbers. None when there is no number, or when one cannot be read.
+    pub fn sum(&self, words: &str) -> Option<u64> {
+        let numbers = self.numbers(words)?.into_iter().map(Some);
+        numbers.reduce(|a, b| a?.checked_add(b?))?
+    }
+
+    /// How many tests passed, and how many failed. None when nothing counted the tests, or when a number cannot be read.
+    /// Some tools name the failed tests only when there are some.
+    pub fn tests(&self) -> Option<(u64, u64)> {
+        let failed = match self.numbers(" failed")?.is_empty() {
+            true => 0,
+            false => self.sum(" failed")?,
+        };
+        Some((self.sum(" passed")?, failed))
+    }
 }
 
 impl Repo<'_> {
@@ -64,5 +97,19 @@ impl Repo<'_> {
         let mut values = serde_json::Deserializer::from_str(object).into_iter();
         let first = values.next().ok_or_else(none)?;
         first.map_err(|e| format!("{}: {e}", words[0]))
+    }
+
+    /// The files that git knows and that fit one of `patterns`. Err when there is none, or when a name is not text.
+    pub fn files(&self, patterns: &[&str]) -> Result<Vec<String>, String> {
+        let answer = self.ask(&[&["git", "ls-files", "-z", "--"], patterns].concat())?;
+        let files = answer.out.split_terminator('\0').map(String::from);
+        match files.collect::<Vec<_>>() {
+            _ if !answer.good => Err(format!("git: {}", answer.last())),
+            _ if answer.out.contains(char::REPLACEMENT_CHARACTER) => {
+                Err("git: a name is not text".into())
+            }
+            none if none.is_empty() => Err(format!("no file fits {}", patterns.join(" "))),
+            files => Ok(files),
+        }
     }
 }

@@ -39,6 +39,56 @@ fn a_tool_works_in_its_repo_and_not_in_the_one_of_the_caller() {
 }
 
 #[test]
+fn numbers_are_added_and_no_number_is_none() {
+    let sum = |out: &str, err: &str| {
+        let (out, err) = (out.into(), err.into());
+        Answer {
+            good: true,
+            out,
+            err,
+        }
+        .sum(" passed")
+    };
+    assert_eq!(sum("3 passed; 0 failed\n12 passed", "1 passed"), Some(16));
+    assert_eq!(sum("ok: 1 passed, all passed", "(2 passed"), Some(3));
+    assert_eq!(sum("0 passed", ""), Some(0));
+    for none in [
+        "",
+        "nothing",
+        "3 failed",
+        "all passed",
+        "sha256 passed",
+        "0/3 passed",
+        "-3 passed",
+        "1.5 passed",
+        "1,000 passed",
+        "99999999999999999999 passed",
+        "18446744073709551615 passed, 1 passed",
+    ] {
+        assert_eq!(sum(none, ""), None, "{none}");
+    }
+}
+
+#[test]
+fn passed_and_failed_tests_are_counted() {
+    for (out, tests) in [
+        ("3 passed; 0 failed\n1 passed; 2 failed", Some((4, 2))),
+        ("== 3 passed in 0.12s ==", Some((3, 0))),
+        ("0 passed; 1 failed\nerror: test failed", Some((0, 1))),
+        ("3 passed; 1/2 failed", None),
+        ("1 failed", None),
+        ("", None),
+    ] {
+        let out = out.into();
+        let answer = Answer {
+            out,
+            ..Answer::default()
+        };
+        assert_eq!(answer.tests(), tests, "{}", answer.out);
+    }
+}
+
+#[test]
 fn json_may_come_after_a_few_words() {
     let place = Place::new();
     let read = |script: &str| place.tool("tool", script).look(|r| r.ask_json(&["tool"]));
@@ -54,4 +104,18 @@ fn json_may_come_after_a_few_words() {
             "{bad}: {why}"
         );
     }
+}
+
+#[test]
+fn only_files_that_git_knows_are_listed() {
+    let place = Place::new();
+    let files = |patterns: &[&str]| place.look(|repo| repo.files(patterns));
+    assert!(files(&["*.sh"]).unwrap_err().contains("no file fits *.sh"));
+    place.file("a/é b.sh", "").file("c.md", "").tool("d.sh", "");
+    assert_eq!(files(&["*.sh"]).unwrap(), ["a/é b.sh"]);
+    assert_eq!(files(&["*.sh", "*.md"]).unwrap().len(), 2);
+    place.tool("git", r"printf '\351.sh\0'");
+    assert_eq!(files(&["*.sh"]).unwrap_err(), "git: a name is not text");
+    place.tool("git", "echo a.sh; echo no repo >&2; exit 128");
+    assert_eq!(files(&["*.sh"]).unwrap_err(), "git: no repo");
 }
