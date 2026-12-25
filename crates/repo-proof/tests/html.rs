@@ -14,6 +14,7 @@ fn a_text_is_not_html() {
         prose("Say `<b>` & go. (`a`)"),
         "Say <code>&lt;b&gt;</code> &amp; go. (<code>a</code>)"
     );
+    assert_eq!(prose("`a` b ` <"), "<code>a</code> b ` &lt;");
     assert_eq!(mark(&json!("<i>")), "<b class=\"red\">&lt;i&gt;</b>");
     assert_eq!(fill(&json!({"a": "<", "b": "{a}"}), "{b} {a}"), "{a} &lt;");
 }
@@ -44,7 +45,9 @@ fn what_is_missing_is_named() {
         fill(&tests, "{passed} passed, {failed} failed"),
         "12 passed, not measured failed"
     );
-    assert_eq!(fill(&Value::Null, "{passed} passed"), "");
+    for wrong in [Value::Null, json!("FAIL"), json!([1])] {
+        assert_eq!(fill(&wrong, "{passed} passed"), "not measured");
+    }
     assert_eq!(rows(&json!([1, 2])).len(), 2);
     assert!(rows(&Value::Null).is_empty());
     let items = ["a", "b"].map(String::from).into_iter();

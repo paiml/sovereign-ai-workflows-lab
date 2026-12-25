@@ -1,4 +1,4 @@
-//! Values of the manifest as HTML. Each text goes through `safe`, and what is missing reads "not measured".
+//! Values of the manifest as HTML. Each text of it goes through `safe`, and a missing value reads "not measured".
 
 use serde_json::Value;
 
@@ -29,20 +29,26 @@ pub fn mark(value: &Value) -> String {
     format!("<b class=\"{class}\">{word}</b>")
 }
 
-/// A sentence of a lesson. The words between two `backticks` become code.
-pub fn prose(text: &str) -> String {
-    let parts = text.split('`').enumerate();
-    let part = |(n, part): (usize, &str)| match n % 2 {
-        0 => safe(part),
-        _ => format!("<code>{}</code>", safe(part)),
-    };
-    parts.map(part).collect()
+/// The text before the first two backticks, the text between them, and the text after them.
+fn pair(text: &str) -> Option<(&str, (&str, &str))> {
+    let (before, rest) = text.split_once('`')?;
+    Some((before, rest.split_once('`')?))
 }
 
-/// The pattern with the values of `from` in the place of their names: `{passed} passed`. Nothing when `from` is missing.
+/// A sentence of a lesson. The words between two `backticks` become code. One without a partner stays as it is.
+pub fn prose(text: &str) -> String {
+    let (mut html, mut rest) = (String::new(), text);
+    while let Some((before, (code, after))) = pair(rest) {
+        html += &format!("{}<code>{}</code>", safe(before), safe(code));
+        rest = after;
+    }
+    html + &safe(rest)
+}
+
+/// The pattern with the values of the object `from` in the place of their names: `{passed} passed`.
 pub fn fill(from: &Value, pattern: &str) -> String {
     let Some(values) = from.as_object() else {
-        return String::new();
+        return show(&Value::Null);
     };
     let mut text = String::new();
     for (n, part) in pattern.split(['{', '}']).enumerate() {
