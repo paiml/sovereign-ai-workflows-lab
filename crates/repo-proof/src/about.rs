@@ -52,9 +52,10 @@ fn map<'a>(value: &'a Value, place: &str) -> Result<Vec<(&'a str, &'a Value)>, S
         .as_mapping()
         .ok_or_else(|| format!("{place} is no map"))?;
     let nameless = || format!("{place} has a name that is no text");
-    let named = map
-        .iter()
-        .map(|(name, v)| Some((name.as_str()?, v)).ok_or_else(nameless));
+    let named = map.iter().map(|(name, v)| {
+        let name = name.as_str().ok_or_else(nameless)?;
+        Ok((name, v))
+    });
     named.collect()
 }
 
