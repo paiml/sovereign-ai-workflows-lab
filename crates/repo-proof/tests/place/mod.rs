@@ -1,4 +1,4 @@
-//! A new folder, and in it a folder `bin` with the tools of the test: small scripts that print what the test says.
+//! A repo in a new folder, and a folder `bin` with the tools of the test: small scripts that print what the test says.
 
 use repo_proof::ask::{Repo, NOT_FOR_TOOLS};
 use std::process::Command;
@@ -9,7 +9,7 @@ pub struct Place(TempDir);
 impl Place {
     pub fn new() -> Place {
         let place = Place(tempfile::tempdir().unwrap());
-        place.run("mkdir bin", &[]);
+        place.run("mkdir bin && git init -q", &[]);
         place
     }
 
@@ -22,6 +22,12 @@ impl Place {
         shell.args(["-ec", script, "sh"]).args(words);
         assert!(shell.current_dir(&self.0).status().unwrap().success());
         self
+    }
+
+    /// Write a file and tell git about it.
+    pub fn file(&self, name: &str, text: &str) -> &Place {
+        let script = r#"mkdir -p "$(dirname "$1")"; printf %s "$2" > "$1"; git add -f "$1""#;
+        self.run(script, &[name, text])
     }
 
     /// The tool `name` runs `script`.
