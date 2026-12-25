@@ -30,6 +30,12 @@ impl Place {
         self.run(script, &[name, text])
     }
 
+    /// Put all files that git knows into a commit.
+    pub fn commit(&self) -> &Place {
+        let who = "git -c user.name=a -c user.email=a@example.com";
+        self.run(&format!("{who} commit -q -m a"), &[])
+    }
+
     /// The tool `name` runs `script`.
     pub fn tool(&self, name: &str, script: &str) -> &Place {
         let write = r#"printf '#!/bin/sh\n%s\n' "$2" > "bin/$1"; chmod +x "bin/$1""#;
