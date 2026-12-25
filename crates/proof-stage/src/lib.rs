@@ -3,6 +3,8 @@
 
 pub mod camera;
 #[cfg(target_arch = "wasm32")]
+mod draw;
+#[cfg(target_arch = "wasm32")]
 pub mod gl;
 pub mod light;
 pub mod math;

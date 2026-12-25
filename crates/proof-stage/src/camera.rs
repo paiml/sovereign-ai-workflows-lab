@@ -20,9 +20,14 @@ impl Camera {
         [x + d * cp * sy, y + d * sp, z + d * cp * cy]
     }
 
-    /// Turn by a movement of the pointer. The camera never goes under the floor or over the top.
+    /// Turn by a movement of the pointer. The camera never goes under its target or over the top.
     pub fn turn(&mut self, dx: f32, dy: f32) {
         self.yaw -= dx * 0.006;
         self.pitch = (self.pitch + dy * 0.006).clamp(0.06, 1.35);
+    }
+
+    /// Go nearer (a factor below 1) or away (above 1). The distance stays from 5 to 60.
+    pub fn zoom(&mut self, factor: f32) {
+        self.distance = (self.distance * factor).clamp(5., 60.);
     }
 }
