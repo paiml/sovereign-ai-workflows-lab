@@ -14,3 +14,6 @@ mod html;
 mod shell;
 #[path = "../../repo-proof/tests/shown.rs"]
 mod shown;
+
+#[path = "../../repo-proof/tests/parts.rs"]
+mod parts;
