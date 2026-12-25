@@ -2,12 +2,12 @@
 
 use super::place::Place;
 use repo_proof::contracts::contracts;
-use serde_json::json;
+use serde_json::{json, Value};
 
 const FAULT: &str = "echo 'fault planted: x'; echo 'fault refused: x';";
 
 /// A repo with one contract: what the check says about it. `pv` is what the tool `pv` does.
-fn check(pv: &str, contract: &str) -> (&'static str, String, serde_json::Value) {
+fn check(pv: &str, contract: &str) -> (&'static str, String, Value) {
     let place = Place::new();
     place.tool("pv", pv).file("contracts/a.yaml", contract);
     place
@@ -105,4 +105,18 @@ fn a_test_does_not_find_the_fault_of_another_test() {
 fn a_repo_without_a_contract_is_not_measured() {
     let found = Place::new().look(contracts);
     assert_eq!((found.word(), found.unknown.len()), ("not measured", 1));
+}
+
+#[test]
+fn what_was_not_counted_has_no_number() {
+    let valid = "echo Contract is valid";
+    for contract in ["a: [", "a: b\n"] {
+        let row = &check(valid, contract).2[0];
+        assert_eq!([&row["tests"], &row["faults"]], [&Value::Null; 2], "{row}");
+    }
+    let row = &check(valid, &with_test("true")).2[0];
+    assert_eq!(row["tests"][0]["ran"], Value::Null, "{row}");
+    assert_eq!(row["faults"], json!({"planted": 0, "refused": 0}));
+    let huge = with_test("echo '18446744073709551615 passed; 1 failed'");
+    assert_eq!(check(valid, &huge).2[0]["tests"][0]["ran"], Value::Null);
 }
