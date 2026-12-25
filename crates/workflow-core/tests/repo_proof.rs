@@ -2,6 +2,8 @@
 
 #[path = "../../repo-proof/tests/ask.rs"]
 mod ask;
+#[path = "../../repo-proof/tests/demos.rs"]
+mod demos;
 #[path = "../../repo-proof/tests/form.rs"]
 mod form;
 #[path = "../../repo-proof/tests/found.rs"]
