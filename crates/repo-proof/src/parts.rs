@@ -24,11 +24,10 @@ pub fn demo(demo: &Value) -> String {
         format!("<p>{says}</p><pre>{runs}</pre>")
     };
     let runs = |steps: &Vec<Value>| -> usize { steps.iter().map(|s| rows(&s["runs"]).len()).sum() };
-    let count = json!(demo["steps"].as_array().map(runs));
+    let count = show(&json!(demo["steps"].as_array().map(runs)));
     let steps: String = rows(&demo["steps"]).iter().map(step).collect();
     let word = mark(&demo["result"]);
     let [title, link, at] = ["title", "github_url", "at"].map(|name| show(&demo[name]));
-    let count = show(&count);
     format!(
         "<details><summary>{word} {title} <small>commands: {count}, at {at}</small></summary>{steps}\
          <p><a href=\"{link}\">The file of this demo</a></p></details>"

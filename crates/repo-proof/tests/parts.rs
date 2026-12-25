@@ -31,8 +31,7 @@ fn a_demo_shows_what_was_typed_and_printed() {
 #[test]
 fn a_contract_shows_its_tests_and_faults() {
     let test = json!({"id": "FALSIFY-A-001", "test": "cargo test a", "result": "FAIL", "ran": 3});
-    let faults = json!({"planted": 4, "refused": 2});
-    let one = json!({"path": "a.yaml", "result": "FAIL", "faults": faults, "tests": [test]});
+    let one = json!({"path": "a.yaml", "result": "FAIL", "faults": {"planted": 4, "refused": 2}, "tests": [test]});
     let html = contract(&one);
     holds(
         &html,
