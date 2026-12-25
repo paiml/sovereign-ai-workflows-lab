@@ -28,12 +28,12 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
         why.push("pv validate does not accept it".into());
     }
     let text = std::fs::read_to_string(repo.dir.join(path)).map_err(|e| e.to_string());
-    let read = text.and_then(|t| serde_yaml_ng::from_str(&t).map_err(|e| e.to_string()));
+    let read = text.and_then(|t| serde_norway::from_str(&t).map_err(|e| e.to_string()));
     let read: Value = read.unwrap_or_else(|e| {
         why.push(e);
         Value::Null
     });
-    let (mut tests, mut faults) = (vec![], [vec![], vec![]]);
+    let (mut tests, mut faults) = (vec![], [0, 0]);
     for test in read["falsification_tests"].as_array().into_iter().flatten() {
         let [id, command] = ["id", "test"].map(|name| test[name].as_str().unwrap_or(""));
         let answer = repo
@@ -43,24 +43,25 @@ fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
                 ..Answer::default()
             });
         let (passed, failed) = answer.tests().unwrap_or((0, 0));
-        let good = answer.good && passed > 0 && failed == 0;
+        let named = |words| {
+            let names = answer.out.lines().filter_map(|l| l.split_once(words));
+            let mut names: Vec<&str> = names.map(|(_, name)| name).collect();
+            names.sort();
+            names
+        };
+        let [put, found] = WORDS.map(named);
+        let good = answer.good && passed > 0 && failed == 0 && put == found;
         if !good {
             let last = answer.last();
-            why.push(format!("{id}: {passed} passed, {failed} failed: {last}"));
+            why.push(format!("{id}: {passed} passed, {failed} failed, planted {put:?}, refused {found:?}: {last}"));
         }
-        for (names, words) in faults.iter_mut().zip(WORDS) {
-            let said = answer.out.lines().filter_map(|l| l.split_once(words));
-            names.extend(said.map(|(_, name)| name.to_string()));
-        }
+        faults = [faults[0] + put.len(), faults[1] + found.len()];
         let result = if good { "PASS" } else { "FAIL" };
         tests.push(json!({"id": id, "test": command, "result": result, "ran": passed + failed}));
     }
-    faults.iter_mut().for_each(|names| names.sort());
-    let [planted, refused] = faults.each_ref().map(Vec::len);
-    if planted == 0 || faults[0] != faults[1] {
-        why.push(format!(
-            "{planted} faults planted, {refused} refused, or not the same ones"
-        ));
+    let [planted, refused] = faults;
+    if planted == 0 {
+        why.push("no fault is planted".into());
     }
     let result = if why.is_empty() { "PASS" } else { "FAIL" };
     let faults = json!({"planted": planted, "refused": refused});

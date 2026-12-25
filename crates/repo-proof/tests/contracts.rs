@@ -40,72 +40,72 @@ fn a_good_contract_is_green_with_its_numbers() {
     assert_eq!(detail, json!([row]));
 }
 
+/// The contract is red for this reason, and its row says so too.
+fn red(pv: &str, contract: &str, why: &str) {
+    let (word, said, detail) = check(pv, contract);
+    let row = &detail[0]["result"];
+    assert_eq!((word, row), ("FAIL", &json!("FAIL")), "{contract}");
+    assert!(said.contains(why), "{contract}: {said}");
+}
+
 #[test]
 fn a_contract_that_does_not_hold_is_red() {
-    let valid = "echo Contract is valid";
     let good = with_test(&format!("{FAULT} echo 1 passed"));
-    let run = |rest: &str| with_test(&format!("{FAULT} {rest}"));
-    for (pv, contract, why) in [
+    for pv in ["echo Contract is valid; exit 1", "echo error"] {
+        red(pv, &good, "pv validate does not accept it");
+    }
+    let valid = "echo Contract is valid";
+    red(valid, "falsification_tests: []\n", "no fault is planted");
+    red(valid, "a: [", "a.yaml: did not find");
+    red(valid, &with_test("echo 1 passed"), "no fault is planted");
+    let (plant, refuse) = ("echo fault planted: y;", "echo fault refused: x;");
+    for (rest, why) in [
         (
-            "echo Contract is valid; exit 1",
-            good.clone(),
-            "pv validate does not accept it",
-        ),
-        ("echo error", good.clone(), "pv validate does not accept it"),
-        (
-            valid,
-            with_test("echo 1 passed"),
-            "0 faults planted, 0 refused",
-        ),
-        (
-            valid,
-            run("echo 'fault planted: y'; echo 1 passed"),
-            "2 faults planted, 1 refused",
+            format!("{plant} echo 1 passed"),
+            r#"["x", "y"], refused ["x"]"#,
         ),
         (
-            valid,
-            run("echo 'fault planted: y'; echo 'fault refused: x'; echo 1 passed"),
-            "or not the same ones",
+            format!("{plant} {refuse} echo 1 passed"),
+            r#"refused ["x", "x"]"#,
         ),
-        (
-            valid,
-            run("echo 0 passed"),
-            "FALSIFY-A-001: 0 passed, 0 failed",
-        ),
-        (
-            valid,
-            run("echo '1 passed; 1 failed'"),
-            "FALSIFY-A-001: 1 passed, 1 failed",
-        ),
-        (
-            valid,
-            run("echo 1 passed; echo why >&2; exit 1"),
-            "0 failed: why",
-        ),
-        (valid, run("true"), "FALSIFY-A-001: 0 passed"),
-        (
-            valid,
-            "falsification_tests: []\n".into(),
-            "0 faults planted",
-        ),
-        (valid, "a: [".into(), "a.yaml: did not find"),
+        ("echo 0 passed".into(), "FALSIFY-A-001: 0 passed, 0 failed"),
+        ("echo '1 passed; 1 failed'".into(), "1 passed, 1 failed"),
+        ("echo 1 passed; echo why >&2; exit 1".into(), ": why"),
+        ("true".into(), "FALSIFY-A-001: 0 passed"),
     ] {
-        let (word, said, detail) = check(pv, &contract);
-        assert_eq!(
-            (word, &detail[0]["result"]),
-            ("FAIL", &json!("FAIL")),
-            "{contract}"
-        );
-        assert!(said.contains(why), "{contract}: {said}");
+        red(valid, &with_test(&format!("{FAULT} {rest}")), why);
     }
 }
 
 #[test]
-fn a_red_test_is_named_and_counted() {
-    let run = with_test(&format!("{FAULT} echo '1 passed; 2 failed'"));
-    let (_, _, detail) = check("echo Contract is valid", &run);
-    let test = &detail[0]["tests"][0];
-    assert_eq!((&test["result"], &test["ran"]), (&json!("FAIL"), &json!(3)));
+fn a_test_does_not_find_the_fault_of_another_test() {
+    let test =
+        |id: &str, words: &str| json!({"id": id, "test": format!("{words} echo '3 passed'")});
+    let one = test("A", "echo fault planted: x;");
+    let two = test(
+        "B",
+        "echo fault planted: y; echo fault refused: y; echo fault refused: x;",
+    );
+    let place = Place::new();
+    place.tool("pv", "echo Contract is valid");
+    place.file(
+        "contracts/a.yaml",
+        &with_test(&format!("{FAULT} echo 1 passed")),
+    );
+    place.file(
+        "contracts/b.yaml",
+        &json!({"falsification_tests": [one, two]}).to_string(),
+    );
+    let found = place.look(contracts);
+    assert_eq!(found.detail[0]["result"], "PASS");
+    let bad = &found.detail[1];
+    assert_eq!(
+        (&bad["result"], &bad["faults"]),
+        (&json!("FAIL"), &json!({"planted": 2, "refused": 2}))
+    );
+    let tests = [0, 1].map(|n| (&bad["tests"][n]["result"], &bad["tests"][n]["ran"]));
+    assert_eq!(tests, [(&json!("FAIL"), &json!(3)); 2]);
+    assert_eq!(found.failed.len(), 2, "{:?}", found.failed);
 }
 
 #[test]
