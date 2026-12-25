@@ -6,5 +6,6 @@ pub mod demos;
 pub mod form;
 pub mod found;
 pub mod html;
+pub mod parts;
 pub mod shell;
 pub mod shown;

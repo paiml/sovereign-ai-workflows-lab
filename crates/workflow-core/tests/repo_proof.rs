@@ -8,6 +8,8 @@ mod form;
 mod found;
 #[path = "../../repo-proof/tests/html.rs"]
 mod html;
+#[path = "../../repo-proof/tests/parts.rs"]
+mod parts;
 #[path = "../../repo-proof/tests/repo/main.rs"]
 mod repo;
 #[path = "../../repo-proof/tests/shell.rs"]
