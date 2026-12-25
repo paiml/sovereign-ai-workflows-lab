@@ -13,8 +13,9 @@ fn holds(html: &str, parts: &[&str]) {
 fn a_demo_shows_what_was_typed_and_printed() {
     let runs = json!([{"run": "echo '<b>'", "printed": "<b>\n"}, {"run": "ls", "printed": ""}]);
     let steps = json!([{"says": "A tag. (`<b>`)", "runs": runs}]);
+    let link = "https://x/l01.md";
     let html = demo(
-        &json!({"title": "L1", "at": "L01", "result": "PASS", "github_url": "https://x/l01.md", "steps": steps}),
+        &json!({"title": "L1", "at": "L01", "result": "PASS", "github_url": link, "steps": steps}),
     );
     holds(
         &html,
@@ -31,8 +32,8 @@ fn a_demo_shows_what_was_typed_and_printed() {
 fn a_contract_shows_its_tests_and_faults() {
     let test = json!({"id": "FALSIFY-A-001", "test": "cargo test a", "result": "FAIL", "ran": 3});
     let faults = json!({"planted": 4, "refused": 2});
-    let html =
-        contract(&json!({"path": "a.yaml", "result": "FAIL", "faults": faults, "tests": [test]}));
+    let one = json!({"path": "a.yaml", "result": "FAIL", "faults": faults, "tests": [test]});
+    let html = contract(&one);
     holds(
         &html,
         &[
@@ -44,9 +45,8 @@ fn a_contract_shows_its_tests_and_faults() {
 
 #[test]
 fn a_simulation_has_its_place_and_its_file() {
-    let html = simulation(
-        &json!({"id": "gate", "title": "The Gate", "says": "It opens.", "wasm": "gate_sim"}),
-    );
+    let gate = json!({"id": "gate", "title": "The Gate", "says": "It opens.", "wasm": "gate_sim"});
+    let html = simulation(&gate);
     holds(
         &html,
         &[
@@ -62,30 +62,38 @@ fn a_simulation_has_its_place_and_its_file() {
 fn the_numbers_stand_in_the_table() {
     let rule = json!({"id": "CB-1", "state": "failed", "reason": "It needs a login."});
     let manifest = json!({
-        "tests": {"passed": 12, "failed": 0}, "coverage": {"covered": 40, "lines": 41}, "grade": {"grade": "A+", "score": 99.1},
-        "scripts": {"files": 4, "errors": 0, "warnings": 5}, "comply": {"pass": 75, "warn": 2, "fail": 1, "skip": 9, "failed": [rule]},
-        "quality_gates": {"tests": "PASS", "coverage_target": "FAIL", "grade": "PASS", "bashrs_lint": "PASS", "pmat_comply": "PASS"},
+        "tests": {"passed": 12, "failed": 0}, "coverage": {"covered": 40, "lines": 41},
+        "grade": {"grade": "A+", "score": 99.1}, "scripts": {"files": 4, "errors": 0, "warnings": 5},
+        "comply": {"pass": 75, "warn": 2, "fail": 1, "skip": 9, "failed": [rule]}, "commit": "abc",
+        "quality_gates": {"tests": "w1", "coverage_target": "w2", "grade": "w3", "bashrs_lint": "w4",
+            "pmat_comply": "w5", "hygiene": "w6"},
     });
-    holds(
-        &numbers(&manifest),
-        &[
-            "<td>12 passed, 0 failed</td><td><b class=\"green\">PASS</b>",
-            "<td>40 of 41</td><td><b class=\"red\">FAIL</b>",
-            "<td>A+ (99.1)</td>",
-            "<td>4 files, 0 errors, 5 warnings</td>",
-            "<td>75 pass, 2 warn, 1 fail, 9 do not apply</td>",
-            "<li>CB-1 is failed: It needs a login.</li>",
-            "commit</th><td></td><td><b class=\"grey\">not measured</b>",
-        ],
-    );
+    let html = numbers(&manifest);
+    let texts = [
+        "12 passed, 0 failed",
+        "40 of 41",
+        "A+ (99.1)",
+        "4 files, 0 errors, 5 warnings",
+        "75 pass, 2 warn, 1 fail, 9 do not apply",
+        "abc",
+    ];
+    for (n, text) in texts.iter().enumerate() {
+        let row = format!("<td>{text}</td><td><b class=\"red\">w{}</b>", n + 1);
+        holds(&html, &[&row]);
+    }
+    holds(&html, &["<li>CB-1 is failed: It needs a login.</li>"]);
 }
 
 #[test]
-fn nothing_is_green_without_a_measurement() {
+fn nothing_is_green_or_counted_without_a_measurement() {
     for part in [demo, contract, simulation, numbers] {
         let html = part(&Value::Null);
         assert!(
             !html.contains("class=\"green\"") && html.contains("not measured"),
+            "{html}"
+        );
+        assert!(
+            !html.contains(": 0") && !html.contains("<ul></ul>"),
             "{html}"
         );
     }
