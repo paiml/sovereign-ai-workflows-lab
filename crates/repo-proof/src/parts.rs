@@ -5,7 +5,7 @@ use crate::html::{fill, mark, prose, safe, show};
 use serde_json::{json, Value};
 
 /// Each entry of a list as HTML, between `tag` and its end. No list is not an empty list: it reads `not measured`.
-fn each(value: &Value, tag: &str, part: impl Fn(&Value) -> String) -> String {
+pub(crate) fn each(value: &Value, tag: &str, part: impl Fn(&Value) -> String) -> String {
     let one = |html: String| format!("<{tag}>{html}</{tag}>");
     match value.as_array() {
         Some(entries) => entries.iter().map(|entry| one(part(entry))).collect(),

@@ -1,0 +1,33 @@
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:#d6d3cb;font:15px/1.6 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace}
+main{max-width:1500px;margin:0 auto;padding:40px 32px}
+section,header{margin-bottom:56px}
+.over{color:#ffb000;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0}
+h1{font-size:40px;line-height:1.15;margin:6px 0 8px;color:#f4f1ea}
+h2{font-size:30px;line-height:1.2;margin:6px 0 8px;color:#f4f1ea}
+h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffb000;margin:0 0 8px}
+p{margin:0 0 8px}
+.sub{color:#a3a3a3;max-width:80ch;margin-bottom:22px}
+a{color:#ffb000}
+a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #ffb000;outline-offset:2px}
+.green{color:#4be37a}.red{color:#ff6b5e}.grey{color:#a3a3a3}
+.bad{border:1px solid #ff6b5e;padding:16px 20px}
+.simulation{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px}
+canvas{display:block;width:100%;aspect-ratio:16/10;border:1px solid #2a2a2a}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:inherit;color:#d6d3cb;background:#101112;border:1px solid #3a3a3a;padding:9px 14px;min-height:44px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffb000;color:#ffb000}
+.panel{border:1px solid #2a2a2a;padding:14px 16px;margin-bottom:14px;font-size:13px}
+.command{color:#f4f1ea;overflow-wrap:anywhere}
+details{border:1px solid #2a2a2a;margin-bottom:8px;padding:0 16px}
+summary{cursor:pointer;padding:12px 0;color:#f4f1ea;overflow-wrap:anywhere}
+summary small{color:#a3a3a3;font-size:12px}
+pre{background:#101112;border:1px solid #2a2a2a;padding:12px 14px;overflow-x:auto;font-family:inherit;font-size:13px;line-height:1.55}
+.typed{color:#ffb000}
+code{color:#f4f1ea;overflow-wrap:anywhere}
+ul{padding-left:20px}li{margin-bottom:6px;overflow-wrap:anywhere}
+table{border-collapse:collapse;margin-bottom:28px;width:100%;max-width:900px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid #2a2a2a;font-weight:400;vertical-align:top}
+th{color:#a3a3a3}
+@media(max-width:900px){main{padding:24px 14px}.simulation{grid-template-columns:minmax(0,1fr)}h1{font-size:28px}h2{font-size:24px}canvas{aspect-ratio:4/3}.side{display:flex;flex-direction:column}.live{order:-1}}
