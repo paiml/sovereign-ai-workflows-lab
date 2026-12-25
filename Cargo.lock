@@ -439,6 +439,8 @@ name = "proof-stage"
 version = "1.0.0"
 dependencies = [
  "js-sys",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

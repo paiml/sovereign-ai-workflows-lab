@@ -15,3 +15,4 @@ pub mod page;
 pub mod paint;
 #[cfg(target_arch = "wasm32")]
 pub mod program;
+pub mod record;
