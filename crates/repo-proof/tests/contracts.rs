@@ -27,14 +27,15 @@ fn with_test(command: &str) -> String {
 
 #[test]
 fn a_good_contract_is_green_with_its_numbers() {
-    let command = format!("{FAULT} echo '2 passed; 0 failed'");
+    let other = "echo fault planted: y; echo fault refused: y;";
+    let command = format!("echo fault planted: z; {other} echo fault refused: z; echo 2 passed");
     let (word, why, detail) = check(
         "[ \"$2\" = contracts/a.yaml ] && echo Contract is valid",
         &with_test(&command),
     );
     assert_eq!((word, &why[..]), ("PASS", ""));
     let test = json!({"id": "FALSIFY-A-001", "test": command, "result": "PASS", "ran": 2});
-    let faults = json!({"planted": 1, "refused": 1});
+    let faults = json!({"planted": 2, "refused": 2});
     let row = json!({"path": "contracts/a.yaml", "valid": true, "result": "PASS", "tests": [test], "faults": faults});
     assert_eq!(detail, json!([row]));
 }
