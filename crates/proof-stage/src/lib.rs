@@ -9,6 +9,8 @@ pub mod gl;
 pub mod light;
 pub mod math;
 pub mod mesh;
+#[cfg(target_arch = "wasm32")]
+pub mod page;
 pub mod paint;
 #[cfg(target_arch = "wasm32")]
 pub mod program;
