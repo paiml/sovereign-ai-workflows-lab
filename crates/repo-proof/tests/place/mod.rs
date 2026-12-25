@@ -1,9 +1,6 @@
 //! A repo in a new folder, and a folder `bin` with the tools of the test: small scripts that print what the test says.
 
-use repo_proof::ask::Repo;
-use std::fs::{create_dir_all, set_permissions, write, Permissions};
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use repo_proof::ask::{Repo, NOT_FOR_TOOLS};
 use std::process::Command;
 use tempfile::TempDir;
 
@@ -12,40 +9,36 @@ pub struct Place(TempDir);
 impl Place {
     pub fn new() -> Place {
         let place = Place(tempfile::tempdir().unwrap());
-        place.git(&["init", "-q"]);
+        place.run("mkdir bin && git init -q", &[]);
         place
     }
 
-    fn path(&self, name: &str) -> PathBuf {
-        let path = self.0.path().join(name);
-        create_dir_all(path.parent().unwrap()).unwrap();
-        path
-    }
-
-    fn git(&self, words: &[&str]) {
-        let mut git = Command::new("git");
-        git.args(words).current_dir(&self.0).env_remove("GIT_DIR");
-        assert!(git.status().unwrap().success());
+    /// Another program writes the files: one that this program writes can be busy when it is started.
+    fn run(&self, script: &str, words: &[&str]) -> &Place {
+        let mut shell = Command::new("sh");
+        for name in NOT_FOR_TOOLS {
+            shell.env_remove(name);
+        }
+        shell.args(["-ec", script, "sh"]).args(words);
+        assert!(shell.current_dir(&self.0).status().unwrap().success());
+        self
     }
 
     /// Write a file and tell git about it.
     pub fn file(&self, name: &str, text: &str) -> &Place {
-        write(self.path(name), text).unwrap();
-        self.git(&["add", "-f", name]);
-        self
+        let script = r#"mkdir -p "$(dirname "$1")"; printf %s "$2" > "$1"; git add -f "$1""#;
+        self.run(script, &[name, text])
     }
 
     /// The tool `name` runs `script`.
     pub fn tool(&self, name: &str, script: &str) -> &Place {
-        let path = self.path(&format!("bin/{name}"));
-        write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-        set_permissions(path, Permissions::from_mode(0o755)).unwrap();
-        self
+        let write = r#"printf '#!/bin/sh\n%s\n' "$2" > "bin/$1"; chmod +x "bin/$1""#;
+        self.run(write, &[name, script])
     }
 
     pub fn look<T>(&self, check: impl Fn(&Repo) -> T) -> T {
-        let path = format!("{}:/usr/bin:/bin", self.path("bin").display());
         let dir = self.0.path();
+        let path = format!("{}/bin:/usr/bin:/bin", dir.display());
         check(&Repo { dir, path: &path })
     }
 }
