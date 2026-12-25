@@ -4,16 +4,11 @@ use crate::demos::play;
 use std::path::Path;
 use std::process::ExitCode;
 
-/// Do what the words after the program name say, for the repo in this folder.
+/// Do what the words after the program name say, for the repo in this folder. An error is the exit code 1.
 pub fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
-    let done = match words[..] {
-        ["demos"] => demos(Path::new("."), false),
-        ["demos", "--update"] => demos(Path::new("."), true),
-        _ => Err("usage: demos [--update]".into()),
-    };
-    match done {
+    match run(&words, Path::new(".")) {
         Ok(said) => {
             println!("{said}");
             ExitCode::SUCCESS
@@ -25,10 +20,19 @@ pub fn main() -> ExitCode {
     }
 }
 
+/// Do what `words` say, for the repo in the folder `repo`.
+pub fn run(words: &[&str], repo: &Path) -> Result<String, String> {
+    match words {
+        ["demos"] => demos(repo, false),
+        ["demos", "--update"] => demos(repo, true),
+        _ => Err("usage: demos [--update]".into()),
+    }
+}
+
 /// Run each `.md` file of the folder `demos`, but not its `README.md`, and compare it with what its commands print.
-/// With `update` each file is written again. Err names each demo that does not hold.
+/// With `update` each demo that holds its claim is written again. Err names each demo that does not hold.
 ///
-/// A demo runs at the last commit or at a tag, so a change that is not in a commit yet is not seen.
+/// A demo runs at the last commit or at a tag, so a change of the code that is not in a commit yet is not seen.
 pub fn demos(repo: &Path, update: bool) -> Result<String, String> {
     let fail = |e: std::io::Error| format!("demos: {e}");
     let mut files = vec![];
