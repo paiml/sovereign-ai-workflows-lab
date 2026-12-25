@@ -11,20 +11,31 @@ fn id(check: &Value) -> Option<String> {
     (!name.is_empty()).then(|| name.to_uppercase())
 }
 
-/// The checks that `.pmat.yaml` switches off. No such file switches nothing off.
-fn switched_off(repo: &Repo) -> Result<Vec<String>, String> {
-    let file = repo.dir.join(".pmat.yaml");
-    if !file.exists() {
-        return Ok(vec![]);
-    }
-    let text = std::fs::read_to_string(file).map_err(|e| format!(".pmat.yaml: {e}"))?;
-    let read: Value = serde_norway::from_str(&text).map_err(|e| format!(".pmat.yaml: {e}"))?;
-    let checks = read["comply"]["checks"].as_object().into_iter().flatten();
-    let off = checks.filter(|(_, check)| check["enabled"] == false);
-    Ok(off.map(|(id, _)| id.to_uppercase()).collect())
+/// What the settings of `pmat` in this repo change: a check can be switched off, get another limit or weight, or be
+/// silenced for some files. `pmat` reads the first of the two files that is there. No file changes nothing.
+fn changed(repo: &Repo) -> Result<BTreeMap<String, &'static str>, String> {
+    let files = [".pmat.yaml", ".pmat.yml"].map(|name| repo.dir.join(name));
+    let Some(file) = files.iter().find(|file| file.exists()) else {
+        return Ok(BTreeMap::new());
+    };
+    let text = std::fs::read_to_string(file).map_err(|e| format!("settings of pmat: {e}"))?;
+    let read: Value =
+        serde_norway::from_str(&text).map_err(|e| format!("settings of pmat: {e}"))?;
+    let comply = &read["comply"];
+    let silenced = comply["suppressions"].as_array().into_iter().flatten();
+    let silenced = silenced.flat_map(|rule| rule["rules"].as_array().into_iter().flatten());
+    let silenced = silenced.filter_map(|id| Some((id.as_str()?.to_uppercase(), "silenced")));
+    let checks = comply["checks"].as_object().into_iter().flatten();
+    let checks = checks.filter(|(_, check)| **check != json!({"enabled": true}));
+    let checks = checks.map(|(id, check)| match check["enabled"] == false {
+        true => (id.to_uppercase(), "switched off"),
+        false => (id.to_uppercase(), "changed"),
+    });
+    Ok(silenced.chain(checks).collect())
 }
 
-/// Ask `pmat comply check`. A check that fails or is switched off is red, but not when `named` holds a reason for it.
+/// Ask `pmat comply check`. A check that fails, or that the settings change, is red, but not when `named` holds a reason
+/// for it. Small and capital letters in the name of a check mean the same.
 /// A reason for a check that is in order is red too.
 pub fn comply(repo: &Repo, named: &BTreeMap<String, String>) -> Found {
     rules(repo, named).unwrap_or_else(Found::unknown)
@@ -41,12 +52,10 @@ fn rules(repo: &Repo, named: &BTreeMap<String, String>) -> Result<Found, String>
     }
     let fails = checks.iter().filter(|c| c["status"] == "Fail").map(id);
     let fails: Vec<String> = fails.collect::<Option<_>>().ok_or_else(strange)?;
-    let off = switched_off(repo)?
-        .into_iter()
-        .map(|id| (id, "switched off"));
-    let red: BTreeMap<String, &str> = off
-        .chain(fails.into_iter().map(|id| (id, "failed")))
-        .collect();
+    let mut red = changed(repo)?;
+    red.extend(fails.into_iter().map(|id| (id, "failed")));
+    let named = named.iter().map(|(id, why)| (id.to_uppercase(), why));
+    let named: BTreeMap<String, &String> = named.collect();
 
     let reason = |id: &str| named.get(id).filter(|why| !why.trim().is_empty());
     let row =
@@ -55,7 +64,9 @@ fn rules(repo: &Repo, named: &BTreeMap<String, String>) -> Result<Found, String>
     let new = red.iter().filter(|(id, _)| reason(id).is_none());
     let new = new.map(|(id, state)| format!("the check {id} is {state}, and no reason is given"));
     let old = named.keys().filter(|id| !red.contains_key(*id));
-    let old = old.map(|id| format!("a reason is given for {id}, but this check is in order"));
+    let old = old.map(|id| {
+        format!("a reason is given for {id}, but this check neither fails nor is changed")
+    });
     let detail = json!({"version": answer["current_version"], "pass": pass, "warn": warn, "fail": fail,
         "skip": skip, "failed": rows});
     Ok(Found::from(detail, new.chain(old).collect()))

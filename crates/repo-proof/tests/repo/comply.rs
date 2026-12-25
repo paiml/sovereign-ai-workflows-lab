@@ -32,7 +32,7 @@ fn check(answer: &str, off: &str, named: &[(&str, &str)]) -> Found {
 
 const OFF: &str =
     "comply:\n  checks:\n    cb-2:\n      enabled: false\n    cb-1:\n      enabled: true\n";
-const LOGIN: (&str, &str) = ("CB-3", "It needs a login.");
+const LOGIN: (&str, &str) = ("cb-3", "It needs a login.");
 
 #[test]
 fn every_red_rule_needs_a_reason() {
@@ -66,6 +66,26 @@ fn every_red_rule_needs_a_reason() {
         assert!(red.failed[0].contains(why), "{:?}", red.failed);
     }
     assert_eq!(check(&rules("Pass"), OFF, &[("CB-2", "x")]).word(), "PASS");
+}
+
+#[test]
+fn no_change_of_the_settings_is_hidden() {
+    let silent = "comply:\n  suppressions:\n    - rules: [cb-1]\n      reason: x\n";
+    let limit = "comply:\n  checks:\n    cb-1:\n      threshold: 9\n";
+    for (file, text, state) in [
+        (".pmat.yml", OFF, "CB-2 is switched off,"),
+        (".pmat.yaml", silent, "CB-1 is silenced,"),
+        (".pmat.yaml", limit, "CB-1 is changed,"),
+    ] {
+        let place = Place::new();
+        let answer = rules("Pass");
+        place
+            .tool("pmat", &format!("echo '{answer}'"))
+            .file(file, text);
+        let red = place.look(|repo| comply(repo, &BTreeMap::new()));
+        assert_eq!((red.word(), red.failed.len()), ("FAIL", 1), "{state}");
+        assert!(red.failed[0].contains(state), "{:?}", red.failed);
+    }
 }
 
 #[test]
