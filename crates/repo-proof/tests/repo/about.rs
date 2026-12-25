@@ -42,8 +42,14 @@ fn a_simulation_needs_its_demo_its_source_and_its_files() {
         assert_eq!(why, ["the simulation gate has no demo l01 that holds"]);
     }
     place.file("sub/b.rs", "x").file("gone.rs", "x"); // a folder, and a file that is taken away
-    place.look(|repo| std::fs::remove_file(repo.dir.join("gone.rs")).unwrap());
-    for source in ["sub", "gone.rs"] {
+    let absolute = place.look(|repo| {
+        std::fs::remove_file(repo.dir.join("gone.rs")).unwrap();
+        std::fs::write(repo.dir.join("[a].rs"), "x").unwrap(); // git does not know it, `a.rs` fits it as a pattern
+        std::os::unix::fs::symlink("a.rs", repo.dir.join("link.rs")).unwrap();
+        repo.ask(&["git", "add", "link.rs"]).unwrap();
+        repo.dir.join("a.rs").display().to_string()
+    });
+    for source in ["sub", "gone.rs", "[a].rs", "link.rs", &absolute] {
         about.simulations[0].source = source.into();
         let why = look(&about, &demos).failed;
         assert!(why.len() == 1 && why[0].ends_with(source), "{why:?}");
@@ -57,6 +63,14 @@ fn a_simulation_needs_its_demo_its_source_and_its_files() {
 fn a_word_that_is_not_known_is_an_error() {
     for more in ["result: PASS\n", "tests: again\n"] {
         assert!(About::read(&format!("{ABOUT}{more}")).is_err());
+    }
+    for (old, new) in [
+        ("cannot_pass:\n", "cannot_pass:\n  CB-1: Twice.\n"),
+        ("It needs a login.", "''"), // a check without a reason
+        ("gate_sim}", "gate_sim, result: PASS}"),
+    ] {
+        let bad = ABOUT.replacen(old, new, 1);
+        assert!(About::read(&bad).is_err(), "{new}");
     }
     let less = ABOUT.replacen("coverage: cov.json\n", "", 1);
     let why = About::read(&less).unwrap_err();

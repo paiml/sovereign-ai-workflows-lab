@@ -26,7 +26,18 @@ pub struct About {
 impl About {
     /// Read the text of `proof/proof.yaml`. Err names what is wrong.
     pub fn read(text: &str) -> Result<About, String> {
-        serde_norway::from_str(text).map_err(|e| format!("proof.yaml: {e}"))
+        let wrong = |e: serde_norway::Error| format!("proof.yaml: {e}");
+        // Plain YAML first: it refuses a name that stands twice in one map, also in `cannot_pass`.
+        let plain: serde_norway::Value = serde_norway::from_str(text).map_err(wrong)?;
+        let about: About = serde_norway::from_value(plain).map_err(wrong)?;
+        match about
+            .cannot_pass
+            .iter()
+            .find(|(_, why)| why.trim().is_empty())
+        {
+            Some((check, _)) => Err(format!("proof.yaml: {check} has no reason")),
+            None => Ok(about),
+        }
     }
 }
 
@@ -56,7 +67,10 @@ pub fn simulations(about: &About, demos: &Value, repo: &Repo, site: &Path, pages
         if !demo {
             failed.push(missing(format!("has no demo {} that holds", s.demo)));
         }
-        if !(repo.dir.join(&s.source).is_file() && repo.files(&[&s.source]).is_ok()) {
+        // The name as git lists it: not a pattern, a folder, a path from outside or a link to another file.
+        let listed = repo.files(&[&format!(":(literal){}", s.source)]);
+        let file = repo.dir.join(&s.source).symlink_metadata();
+        if !(file.is_ok_and(|m| m.is_file()) && listed.is_ok_and(|l| l == [s.source.as_str()])) {
             let what = format!("names a source that is no file of the repo: {}", s.source);
             failed.push(missing(what));
         }
@@ -64,7 +78,7 @@ pub fn simulations(about: &About, demos: &Value, repo: &Repo, site: &Path, pages
             let file = format!("sim/{}{end}", s.wasm);
             let built = std::fs::metadata(site.join(&file));
             if !built.is_ok_and(|m| m.is_file() && m.len() > 0) {
-                failed.push(missing(format!("is not built: {file} is not there")));
+                failed.push(missing(format!("is not built: {file} is missing or empty")));
             }
         }
         rows.push(
