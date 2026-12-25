@@ -81,7 +81,7 @@ fn a_contract_that_does_not_hold_is_red() {
 fn a_test_does_not_find_the_fault_of_another_test() {
     let test =
         |id: &str, words: &str| json!({"id": id, "test": format!("{words} echo '3 passed'")});
-    let one = test("A", "echo fault planted: x;");
+    let one = test("A", "echo fault planted: x; echo 1 failed;");
     let two = test(
         "B",
         "echo fault planted: y; echo fault refused: y; echo fault refused: x;",
@@ -103,8 +103,13 @@ fn a_test_does_not_find_the_fault_of_another_test() {
         (&bad["result"], &bad["faults"]),
         (&json!("FAIL"), &json!({"planted": 2, "refused": 2}))
     );
-    let tests = [0, 1].map(|n| (&bad["tests"][n]["result"], &bad["tests"][n]["ran"]));
-    assert_eq!(tests, [(&json!("FAIL"), &json!(3)); 2]);
+    let row = |n: usize| {
+        (
+            bad["tests"][n]["result"] == "FAIL",
+            bad["tests"][n]["ran"].as_u64(),
+        )
+    };
+    assert_eq!([0, 1].map(row), [(true, Some(4)), (true, Some(3))]);
     assert_eq!(found.failed.len(), 2, "{:?}", found.failed);
 }
 
