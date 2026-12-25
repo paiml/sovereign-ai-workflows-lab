@@ -24,12 +24,6 @@ impl Place {
         self
     }
 
-    /// Write a file and tell git about it.
-    pub fn file(&self, name: &str, text: &str) -> &Place {
-        let script = r#"mkdir -p "$(dirname "$1")"; printf %s "$2" > "$1"; git add -f "$1""#;
-        self.run(script, &[name, text])
-    }
-
     /// The tool `name` runs `script`.
     pub fn tool(&self, name: &str, script: &str) -> &Place {
         let write = r#"printf '#!/bin/sh\n%s\n' "$2" > "bin/$1"; chmod +x "bin/$1""#;
