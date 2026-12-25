@@ -55,18 +55,16 @@ impl Answer {
 
     /// The sum of these numbers. None when there is no number, or when one cannot be read.
     pub fn sum(&self, words: &str) -> Option<u64> {
-        let numbers = self.numbers(words)?.into_iter().map(Some);
-        numbers.reduce(|a, b| a?.checked_add(b?))?
+        let numbers = self.numbers(words)?;
+        numbers.first()?;
+        numbers.into_iter().try_fold(0, u64::checked_add)
     }
 
     /// How many tests passed, and how many failed. None when nothing counted the tests, or when a number cannot be read.
     /// Some tools name the failed tests only when there are some.
     pub fn tests(&self) -> Option<(u64, u64)> {
-        let failed = match self.numbers(" failed")?.is_empty() {
-            true => 0,
-            false => self.sum(" failed")?,
-        };
-        Some((self.sum(" passed")?, failed))
+        let mut failed = self.numbers(" failed")?.into_iter();
+        Some((self.sum(" passed")?, failed.try_fold(0, u64::checked_add)?))
     }
 }
 
