@@ -2,6 +2,7 @@
 #![cfg(unix)]
 
 mod ask;
+mod checks;
 mod cli;
 mod comply;
 mod contracts;
