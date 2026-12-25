@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 /// Do what the words after the program name say, for the repo in this folder. An error is the exit code 1.
+#[must_use = "without it a failed demo is green"]
 pub fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
