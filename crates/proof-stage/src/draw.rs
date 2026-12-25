@@ -14,6 +14,9 @@ const BACK: Vec3 = [0.039, 0.039, 0.039];
 impl Stage {
     /// Draw everything once. The shape and the picture of each item are numbers that this stage gave. Things that let light
     /// through come last, in the order of the list, and give no shadow.
+    ///
+    /// The page must give the canvas its size with CSS. Without that, a canvas takes its size from its own pixels, and on a
+    /// dense screen it grows with each call.
     pub fn draw(&self, camera: &Camera, items: &[Item], lamps: &[Lamp; 4]) {
         let (width, height) = self.fit();
         let gl = &self.gl;
@@ -26,7 +29,7 @@ impl Stage {
         gl.viewport(0, 0, SHADOW, SHADOW);
         gl.clear(Gl::DEPTH_BUFFER_BIT);
         self.shadow.matrix(gl, "view", &sun_view);
-        for item in items.iter().filter(|i| i.paint.clear == 1.) {
+        for item in items.iter().filter(|i| i.paint.clear >= 1.) {
             self.shadow.matrix(gl, "model", &item.place);
             self.triangles(item);
         }
@@ -50,7 +53,7 @@ impl Stage {
         self.floor();
         items
             .iter()
-            .filter(|i| i.paint.clear == 1.)
+            .filter(|i| i.paint.clear >= 1.)
             .for_each(|i| self.item(i));
         gl.enable(Gl::BLEND);
         gl.depth_mask(false);
