@@ -4,3 +4,5 @@
 mod form;
 #[path = "../../repo-proof/tests/shell.rs"]
 mod shell;
+#[path = "../../repo-proof/tests/shown.rs"]
+mod shown;
