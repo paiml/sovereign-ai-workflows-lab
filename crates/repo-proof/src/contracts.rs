@@ -1,0 +1,71 @@
+//! Each contract of the repo: is it valid, and does each of its tests run, pass, and find the faults that it plants?
+
+use crate::ask::{Answer, Repo};
+use crate::found::Found;
+use serde_json::{json, Value};
+
+/// A test says the first words and a name for each fault that it plants, and the second words and the same name when the
+/// fault was found.
+const WORDS: [&str; 2] = ["fault planted: ", "fault refused: "];
+
+/// Check every file `contracts/*.yaml` that git knows.
+pub fn contracts(repo: &Repo) -> Found {
+    let files = match repo.files(&["contracts/*.yaml"]) {
+        Ok(files) => files,
+        Err(why) => return Found::unknown(why),
+    };
+    let rows = files.iter().map(|path| contract(repo, path));
+    let (rows, why): (Vec<Value>, Vec<Vec<String>>) = rows.unzip();
+    Found::from(json!(rows), why.concat())
+}
+
+/// One contract: its row for the page, and the reasons why it is red.
+fn contract(repo: &Repo, path: &str) -> (Value, Vec<String>) {
+    let mut why = vec![];
+    let answer = repo.ask(&["pv", "validate", path]);
+    let valid = answer.is_ok_and(|a| a.good && a.out.contains("Contract is valid"));
+    if !valid {
+        why.push("pv validate does not accept it".into());
+    }
+    let text = std::fs::read_to_string(repo.dir.join(path)).map_err(|e| e.to_string());
+    let read = text.and_then(|t| serde_yaml_ng::from_str(&t).map_err(|e| e.to_string()));
+    let read: Value = read.unwrap_or_else(|e| {
+        why.push(e);
+        Value::Null
+    });
+    let (mut tests, mut faults) = (vec![], [vec![], vec![]]);
+    for test in read["falsification_tests"].as_array().into_iter().flatten() {
+        let [id, command] = ["id", "test"].map(|name| test[name].as_str().unwrap_or(""));
+        let answer = repo
+            .ask(&["sh", "-c", command])
+            .unwrap_or_else(|err| Answer {
+                err,
+                ..Answer::default()
+            });
+        let (passed, failed) = answer.tests().unwrap_or((0, 0));
+        let good = answer.good && passed > 0 && failed == 0;
+        if !good {
+            let last = answer.last();
+            why.push(format!("{id}: {passed} passed, {failed} failed: {last}"));
+        }
+        for (names, words) in faults.iter_mut().zip(WORDS) {
+            let said = answer.out.lines().filter_map(|l| l.split_once(words));
+            names.extend(said.map(|(_, name)| format!("{id} {name}")));
+        }
+        let result = if good { "PASS" } else { "FAIL" };
+        tests.push(json!({"id": id, "test": command, "result": result, "ran": passed + failed}));
+    }
+    faults.iter_mut().for_each(|names| names.sort());
+    let [planted, refused] = faults.each_ref().map(Vec::len);
+    if planted == 0 || faults[0] != faults[1] {
+        why.push(format!(
+            "{planted} faults planted, {refused} refused, or not the same ones"
+        ));
+    }
+    let result = if why.is_empty() { "PASS" } else { "FAIL" };
+    let faults = json!({"planted": planted, "refused": refused});
+    let row =
+        json!({"path": path, "valid": valid, "result": result, "tests": tests, "faults": faults});
+    let why = why.iter().map(|w| format!("{path}: {w}"));
+    (row, why.collect())
+}
