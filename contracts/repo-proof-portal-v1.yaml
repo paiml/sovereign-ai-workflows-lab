@@ -22,7 +22,7 @@ equations:
     codomain: "bool"
     invariants:
       - "Every linked simulation (index.html, fanout3d.html) and demo (m01-02, m01-03, m02-01, m02-03, workflows-v1.yaml) exists on disk"
-      - "No course outline.yaml exists inside the demo repository (outlines live exclusively in paiml/catalogue)"
+      - "No course outline.yaml exists inside the demo repository (outlines live outside this repository)"
   quality_gate_proof:
     formula: "pv_validate == PASS && bashrs_lint_errors == 0 && hygiene == PASS && seo == PASS && unit_tests_failed == 0"
     domain: "Local & CI verification suite"
@@ -46,7 +46,7 @@ falsification_tests:
     rule: "site/repo-proof-manifest.json must declare schema paiml-repo-proof-v1 and valid JSON"
     prediction: "jq -e '.schema == \"paiml-repo-proof-v1\"' site/repo-proof-manifest.json exits 0"
     test: "./scripts/generate-proof-manifest.sh --self-test && jq -e '.schema == \"paiml-repo-proof-v1\"' site/repo-proof-manifest.json"
-    if_fails: "RMEDIA Studio cannot ingest proof manifest"
+    if_fails: "No reader of the manifest can trust its fields"
   - id: FALSIFY-LINKED-ASSETS-EXIST
     rule: "Every demo path in site/repo-proof-manifest.json exists on disk"
     prediction: "0 missing demo files"

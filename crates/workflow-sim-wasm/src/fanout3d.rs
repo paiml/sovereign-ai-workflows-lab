@@ -13,7 +13,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
-// 12 REAL Rust unit tests from paiml/sovereign-ai-workflows-lab & paiml/rmedia (VID-G01)
+// The names of twelve Rust unit tests, one for each block of the scene
 const TEST_NAMES: [&str; 12] = [
     "workflow_core::all_three_tracks_tune",
     "workflow_core::cli_args_cover_help",
