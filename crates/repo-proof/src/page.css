@@ -23,7 +23,7 @@ button:hover,button:focus-visible{border-color:#ffb000;color:#ffb000}
 details{border:1px solid #2a2a2a;margin-bottom:8px;padding:0 16px}
 summary{cursor:pointer;padding:12px 0;color:#f4f1ea;overflow-wrap:anywhere}
 summary small{color:#a3a3a3;font-size:12px}
-pre{background:#101112;border:1px solid #2a2a2a;padding:12px 14px;overflow-x:auto;font:13px/1.55 inherit;font-family:inherit}
+pre{background:#101112;border:1px solid #2a2a2a;padding:12px 14px;overflow-x:auto;font-family:inherit;font-size:13px;line-height:1.55}
 .typed{color:#ffb000}
 code{color:#f4f1ea;overflow-wrap:anywhere}
 ul{padding-left:20px}li{margin-bottom:6px;overflow-wrap:anywhere}

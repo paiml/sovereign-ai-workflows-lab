@@ -1,4 +1,4 @@
-//! The page. It is made from the manifest alone, so it cannot say anything that was not measured.
+//! The page. It is made from the manifest alone: a value that is not there reads `not measured`.
 
 use crate::html::{mark, show};
 use crate::parts::{contract, demo, each, numbers, simulation};
@@ -54,7 +54,7 @@ pub fn page(manifest: &Value) -> String {
 <p>{proof} at commit <a href="{link}/commit/{full}">{short}</a>, measured {at} by {by}.</p></header>
 {bad}{simulations}
 <section><p class="over">Demos</p><h2>Every command of the lessons, run again</h2>
-<p class="sub">Each demo ran in a new copy of this repo. A demo is green when it printed the same as its recorded text, letter by letter. Only times may differ.</p>{demos}</section>
+<p class="sub">The tool runs each demo in a new copy of this repo. A demo is green when it printed the same as its recorded text, letter by letter. Only times may differ.</p>{demos}</section>
 <section><p class="over">Contracts</p><h2>Promises that a test can break</h2>
 <p class="sub">Each contract has tests. A test plants faults on purpose, and each fault must be found.</p>{contracts}</section>
 <section><p class="over">Checks</p><h2>The numbers of this commit</h2>{numbers}</section>
