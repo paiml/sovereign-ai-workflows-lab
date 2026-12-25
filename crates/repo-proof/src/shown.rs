@@ -25,8 +25,9 @@ fn put_for_times(mark: &str, text: &str) -> String {
 ///
 /// The claim is not there when the text goes on beside it. It goes on with a letter, a digit, `_` or `-`; with a point or
 /// a comma before a digit (`1` is not in `1.5` or `1,2`); with an apostrophe between two letters or digits (`can` is not
-/// in `can't`). It does not go on with any other sign. This is also so for a claim that is a sign at its end: `.rs` is
-/// not in `a.rs`. An empty claim has no meaning here; the form of a demo refuses it.
+/// in `can't`). It does not go on with any other sign, and not with a time: a time is hidden, so `x` stands alone in
+/// `x2026-01-31T12:00:00Z`. A sign at the end of a claim follows the same rule: `.rs` is not in `a.rs`. An empty claim
+/// has no meaning here; the form of a demo refuses it.
 pub fn shows(printed: &str, claim: &str) -> bool {
     let (first, last) = (claim.chars().next(), claim.chars().next_back());
     let whole = |line: &str, i: usize| {

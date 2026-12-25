@@ -23,6 +23,8 @@ fn a_claim_stands_there_as_whole_words() {
         ("error: denied", "error"),
         ("see a .rs file", ".rs"),
         (TIME, "at"),
+        ("x2026-01-31T12:34:56Z", "x"),
+        ("12,2026-01-31T12:34:56Z", "12"),
     ] {
         assert!(shows(printed, claim), "{claim:?} is in {printed:?}");
     }
@@ -64,6 +66,8 @@ fn only_a_whole_time_is_hidden() {
         "2026-01-31T12:00:00",
         "2026-01-31 12:00:00Z",
         "2026-01031T12:00:00Z",
+        "2026-01-3xT12:00:00Z",
+        "2026-01-31T12:00:00+00:00",
         "ééééééééééé",
     ] {
         assert_eq!(hide_times(text), text);
