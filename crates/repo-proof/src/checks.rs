@@ -18,8 +18,8 @@ pub fn grade(repo: &Repo) -> Found {
     found.unwrap_or_else(Found::unknown)
 }
 
-/// `bashrs lint` for each shell script. Errors are red; warnings are counted and shown. A `.bashrsignore` of the repo
-/// does not take a script out.
+/// `bashrs lint` for each `.sh` file that git knows. Errors are red; warnings are counted and shown. A `.bashrsignore`
+/// of the repo does not take a file out.
 pub fn scripts(repo: &Repo) -> Found {
     let lint = || -> Result<Found, String> {
         let (mut errors, mut warnings, mut failed) = (0, 0, vec![]);
@@ -32,7 +32,7 @@ pub fn scripts(repo: &Repo) -> Found {
                 return Err(format!("bashrs gave no count for {file}"));
             };
             (errors, warnings) = (errors + wrong, warnings + warned);
-            failed.extend((wrong > 0).then(|| format!("{file} has {wrong} errors")));
+            failed.extend((wrong > 0).then(|| format!("{file} has errors: {wrong}")));
         }
         let detail = json!({"files": files.len(), "errors": errors, "warnings": warnings});
         Ok(Found::from(detail, failed))

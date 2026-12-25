@@ -4,13 +4,18 @@ use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
 
-/// A hook of git sets these. A tool must not see them, or git looks at the repo of the caller.
-pub const NOT_FOR_TOOLS: [&str; 5] = [
+/// A tool must not see these. A hook of git sets the first five, and with them git looks at the repo of the caller.
+/// The last four change which files a pattern like `*.sh` names.
+pub const NOT_FOR_TOOLS: [&str; 9] = [
     "GIT_DIR",
     "GIT_WORK_TREE",
     "GIT_INDEX_FILE",
     "GIT_COMMON_DIR",
     "GIT_OBJECT_DIRECTORY",
+    "GIT_GLOB_PATHSPECS",
+    "GIT_NOGLOB_PATHSPECS",
+    "GIT_LITERAL_PATHSPECS",
+    "GIT_ICASE_PATHSPECS",
 ];
 
 /// The repo that is measured, and the folders where its tools are, written like `PATH`.

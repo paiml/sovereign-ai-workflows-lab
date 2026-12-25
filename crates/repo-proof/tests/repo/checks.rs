@@ -19,7 +19,11 @@ fn the_grade_is_read() {
     let place = Place::new();
     let none = place.look(checks::grade);
     assert!(none.unknown[0].starts_with("pmat: "), "{none:?}");
-    let grade = |text: &str| word_and_detail(place.tool("pmat", &says(text)).look(checks::grade));
+    let grade = |text: &str| {
+        let asked = "[ \"$*\" = 'tdg --format json' ] || exit 2";
+        place.tool("pmat", &format!("{asked}\n{}", says(text)));
+        word_and_detail(place.look(checks::grade))
+    };
     let good = grade(r#"{"score": {"total": 91.26, "grade": "A-"}}"#);
     assert_eq!(good, ("PASS", json!({"grade": "A-", "score": 91.3})));
     assert_eq!(
@@ -69,8 +73,6 @@ n=0; [ "$5" = b/c.sh ] && n=1
 echo "{\"summary\": {\"errors\": $n, \"warnings\": 0}}""#,
     );
     let found = place.look(checks::scripts);
-    assert_eq!(
-        (found.word(), found.failed),
-        ("FAIL", vec!["b/c.sh has 1 errors".to_string()])
-    );
+    assert_eq!((found.word(), &found.detail["errors"]), ("FAIL", &json!(1)));
+    assert_eq!(found.failed, ["b/c.sh has errors: 1"]);
 }

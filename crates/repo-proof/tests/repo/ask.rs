@@ -36,6 +36,22 @@ fn a_tool_works_in_its_repo_and_not_in_the_one_of_the_caller() {
     }
 }
 
+/// The test of the file list runs again with each variable that changes what `*.sh` means to git.
+#[test]
+fn the_caller_does_not_change_which_files_are_listed() {
+    for kind in ["GLOB", "NOGLOB", "LITERAL", "ICASE"] {
+        let mut again = Command::new(std::env::current_exe().unwrap());
+        again.arg("only_files_that_git_knows");
+        again.env(format!("GIT_{kind}_PATHSPECS"), "1");
+        let said = again.output().unwrap();
+        let out = String::from_utf8_lossy(&said.stdout);
+        assert!(
+            said.status.success() && out.contains("1 passed"),
+            "{kind}: {out}"
+        );
+    }
+}
+
 #[test]
 fn numbers_are_added_and_no_number_is_none() {
     let sum = |out: &str, err: &str| {
@@ -112,6 +128,7 @@ fn only_files_that_git_knows_are_listed() {
     let files = |patterns: &[&str]| place.look(|repo| repo.files(patterns));
     assert!(files(&["*.sh"]).unwrap_err().contains("no file fits *.sh"));
     place.file("a/é b.sh", "").file("c.md", "").tool("d.sh", "");
+    place.file("e.SH", ""); // not a `*.sh` file, unless case is ignored
     assert_eq!(files(&["*.sh"]).unwrap(), ["a/é b.sh"]);
     assert_eq!(files(&["*.sh", "*.md"]).unwrap().len(), 2);
     place.tool("git", r"printf '\351.sh\0'");
