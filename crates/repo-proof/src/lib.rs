@@ -4,5 +4,6 @@ pub mod ask;
 pub mod demos;
 pub mod form;
 pub mod found;
+pub mod html;
 pub mod shell;
 pub mod shown;
